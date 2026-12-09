@@ -1,6 +1,6 @@
 # thivalente-skills
 
-Reusable skills for Codex and Cursor.
+Reusable agent skills.
 
 ## Structure
 
@@ -12,6 +12,8 @@ Each skill lives in its own folder:
 
 - **guided-discovery** — clarifies an open topic through a finite, evidence-based sequence of questions, with a temporary handoff and a final synthesis.
 
+- **[feature-refinement](skills/feature-refinement/README.md)** — evidence-based functional refinement with optional skill composition and configurable delivery.
+
 ## Installation
 
 ### Codex
@@ -22,9 +24,9 @@ Copy a skill folder into:
 
 ### Cursor
 
-Copy the skill's `SKILL.md` into:
+Copy the entire skill folder into:
 
-`.cursor\skills\<skill-name>\SKILL.md`
+`.cursor\skills\<skill-name>`
 
 ## Language
 
