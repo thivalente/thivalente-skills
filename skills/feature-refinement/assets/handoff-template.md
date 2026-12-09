@@ -1,9 +1,12 @@
 # Temporary refinement handoff
 
-- Session/requirement reference:
+- Handoff schema version: 1
+- Unique session ID / requirement identity:
+- Requirement revision or content identity:
+- Phase / next action:
 - Objective, scope, language, authorization:
 - Effective configuration and delegates:
-- Sources actually read / limitations:
+- Sources actually read / revisions or relevant content identity / limitations:
 - Findings: business / architecture / legal-security / benchmarks:
 - Confirmed requirements and decisions:
 - Open decisions and conflicts:
@@ -14,4 +17,4 @@
 - Readiness / pending next step:
 - Delivery target, authorization, result and cleanup status:
 
-Use a unique session-local filename. Update after each answer, before next question, on round closure and before delivery. Never overwrite another session's state. Preserve until completion and confirmed authorized persistence, if requested. If a delegate owns the interview state, reference it and reconcile results rather than duplicating it.
+Use a unique session-local filename containing the session ID; record it for the caller. On resume follow interview-protocol.md. Keep the canonical state current, including delegated answers; never infer missing answers. Update after each answer, before next question, on round closure and before delivery. Never overwrite another session's state. Preserve until completion and confirmed authorized persistence, if requested. If a delegate owns the interview state, reference it and reconcile results rather than duplicating it.
