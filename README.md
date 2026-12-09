@@ -16,17 +16,7 @@ Each skill lives in its own folder:
 
 ## Installation
 
-### Codex
-
-Copy a skill folder into:
-
-`%USERPROFILE%\.codex\skills\<skill-name>`
-
-### Cursor
-
-Copy the entire skill folder into:
-
-`.cursor\skills\<skill-name>`
+Copy the entire skill folder, including its references and assets, into a skill directory supported by your host. Consult the current installation instructions for [Codex](https://developers.openai.com/codex/skills), [Cursor](https://cursor.com/docs) or [Claude Code](https://code.claude.com/docs/en/skills). Host-specific discovery and delegation capabilities vary; check the relevant skill README.
 
 ## Language
 
