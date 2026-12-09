@@ -41,3 +41,17 @@ No live Codex, Cursor or Claude evaluation, official Agent Skills validator exec
 ## Request for independent re-review
 
 Review the actual latest PR diff and all relevant skill files, including unchanged guided-discovery. Evaluate each disposition against the original report; mark resolved, partially resolved, unresolved or new regression, citing exact file/section evidence. Do not assume a proposed fix works merely because this response says it addresses a finding. Challenge the scope boundaries, fallback, trust, handoff consistency, coverage, persistence and test fixture quality. If you disagree with any decision, explain why, its practical consequence, severity, and the smallest preferable alternative. Distinguish proven document defects from runtime hypotheses. Identify blockers for exploratory tests versus formal acceptance and merge. Do not modify files or merge. 
+
+## Follow-up to second independent review
+
+Second review target: f128770d167fa126cc76e8dcc7069652422fe041. Reviewer reported 14 resolved, five partially resolved and one accepted deferral; no demonstrated critical defect. Adopted narrow corrections rather than another architectural cycle:
+
+- A01/M03/N06: explicit precedence of parent interview constraints, neutral factual questions, permitted handoff and continuation. The existing language setting governs the entire interaction and artifact, avoiding a second setting. guided-discovery remains unchanged.
+- A05/N01/N02: record operation identity, intended revision, correlation and prior version before writes; verify a pending operation on resume. Direct fallback is eligible for never-attempted or verified nonexecution only. No custom idempotency engine.
+- M07/N04: retain valid lower-priority ordinary settings after malformed overrides; do not re-enable explicitly disabled research. Define source null/list behavior. Limit hybrid configuration to one central reference, rejecting chains because no current requirement justifies them.
+- N03: honor read-only and local temporary policy, minimize sensitive handoff content and use conversational state if writes are prohibited.
+- N05: supplement incompatible templates or use default, explaining the incompatibility; preserve minimum contract.
+- A07: correct ambiguous prompts, authorization and failure fixtures, explicit limit, competing requirement sources, undo semantics, concurrency mock, central-reference and activation cases. Add focused read-only, pending delivery, language, null/invalid research and direct fallback scenarios. Avoid full Cartesian execution; start with nine representative cases and select further cases by supported modality and risk.
+- B02: retain accepted deferral until release. No new architecture, runtime, mandatory delegates or extra version authority.
+
+These are static changes only. No agent runs, official validator execution, mock results, token measurements or mergeability verification are claimed. Independent reviewer should focus on concrete remaining blockers and pilot design rather than repeat a broad architecture review. Real writes remain excluded until persistence behavior is validated.
