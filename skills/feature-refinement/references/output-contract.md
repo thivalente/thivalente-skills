@@ -10,7 +10,7 @@ Return concise Markdown proportional to the requirement:
 - Evidence and benchmark references, including limitations.
 - Readiness: REFINED or BLOCKED; blockers and next action.
 
-A configured template may change headings or ordering but not omit material content or readiness. Separate proposed from accepted decisions. Do not duplicate the conversation.
+A configured template may change headings or ordering but not omit material content or readiness. If a template omits required content, supplement it or use the default and explain the incompatibility. Separate proposed from accepted decisions. Do not duplicate the conversation.
 
 If metadata_json is enabled, provide valid JSON refinement metadata separately from Markdown:
 
