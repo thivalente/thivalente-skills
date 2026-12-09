@@ -1,0 +1,43 @@
+# Response to independent review — feature-refinement
+
+Initial review target: dbdee7db84256be019b1ab79476167008b61a40d.
+This response addresses the 20 findings in the supplied review. The decisions below are implementation choices for a review candidate, not evidence of successful runtime behavior or independent approval.
+
+## Disposition and rationale
+
+| Finding | Disposition | Change and rationale |
+|---|---|---|
+| A01 | Addressed in candidate | Parent owns scope, language, material decision queue, authorization, readiness and delivery; selected interviewer owns mechanics. Preserve standalone guided-discovery unchanged rather than fork or globally change its behavior for one consumer. |
+| A02 | Addressed in candidate | Distinguish interactive delegation, applying a loaded protocol in the main session, and internal fallback. No invented host capability. |
+| A03 | Addressed in candidate | Handoff identity, schema version, phase, requirement/source revisions and consistency checks. Multiple matching or corrupted states require evidence-based recovery, not arbitrary selection. No database. |
+| A04 | Addressed in candidate | Bidirectional coverage of material requirements and acceptance criteria, with lightweight IDs or grouping proportional to complexity. Explicitly justified non-testable prerequisites are distinguished from functional requirements; readiness remains blocked when material behavior is undefined. |
+| A05 | Addressed in candidate | Exact authorized target and content verification, version/correlation evidence where available, separate receipt, no uncertain automatic retry. Do not simulate provider idempotency or conditional writes. |
+| A06 | Addressed in candidate | Explicit trusted selection boundary and no authority from source text or delegated results. These are behavioral instructions, not an OS-level security guarantee. |
+| A07 | Addressed in candidate, validation pending | Fixed synthetic base fixture, 36 variations, scripted answers, expected observations and evaluation procedure. Some host failure cases require mocks; test reproducibility and feasibility still need independent scrutiny and actual runs. |
+| M01 | Adopted | Stop investigation when further evidence has low potential to change a material decision. Avoid arbitrary search quotas. |
+| M02 | Adopted | Order questions by dependencies and impact. |
+| M03 | Adopted | Neutral fact-finding; recommendations for genuine decisions only. |
+| M04 | Adopted with limit | Keep current finite rounds; permit a new bounded continuation only on explicit user request. Measure before adding configuration. |
+| M05 | Adopted | Map benchmarks to decisions, context differences, applicability and trade-offs; stop when further searches add little. |
+| M06 | Adopted | Material observable quality constraints, without inventing numeric targets or designing architecture. |
+| M07 | Adopted | Named nested keys, null/list semantics, path bases, cycle detection, type checks and safe no-write behavior for invalid security-sensitive configuration. No config loader. |
+| M08 | Adopted | Reuse completed evidence and reconcile affected decisions/checkpoints rather than rerun the entire investigation. |
+| M09 | Adopted | Separate refinement metadata from operational delivery receipt; no redundant write to report prior write. |
+| M10 | Adopted | Material regression protection and corresponding observable acceptance criteria, proportional to change. |
+| B01 | Adopted | Explicit software requirements and acceptance-criteria activation, distinct from generic discovery. |
+| B02 | Deferred | Git commit SHA is enough for this unreleased candidate; release metadata can be added when publishing versions. Avoid two independent version authorities now. |
+| B03 | Adopted | Root README uses portable folder guidance and links to host documentation rather than prescribing one OS path. |
+
+## Intentional limits
+
+Preserve the approved standalone, hybrid configuration and optional composition architecture. No new runtime, plugin framework, configuration engine, database, mandatory tracker, or mandatory external research. Do not create separate skills for the three domain lenses at this stage. The fallback is deliberately nonblocking for unavailable delegates, but cannot manufacture missing material requirements or permission to write.
+
+The guided-discovery skill is unchanged. Its different queue, language, handoff and completion rules are scoped by the parent's composition contract when used as an interviewer. Whether hosts honor that contract is an open empirical question; if incompatible, the parent falls back and reports the failure. Do not treat this choice as proven merely because it is documented.
+
+## Validation status
+
+No live Codex, Cursor or Claude evaluation, official Agent Skills validator execution, token measurement or independent acceptance has been performed in this revision. Test scenarios are proposed evaluation instructions, not results. The PR remains a draft; no merge is authorized by this response.
+
+## Request for independent re-review
+
+Review the actual latest PR diff and all relevant skill files, including unchanged guided-discovery. Evaluate each disposition against the original report; mark resolved, partially resolved, unresolved or new regression, citing exact file/section evidence. Do not assume a proposed fix works merely because this response says it addresses a finding. Challenge the scope boundaries, fallback, trust, handoff consistency, coverage, persistence and test fixture quality. If you disagree with any decision, explain why, its practical consequence, severity, and the smallest preferable alternative. Distinguish proven document defects from runtime hypotheses. Identify blockers for exploratory tests versus formal acceptance and merge. Do not modify files or merge. 
