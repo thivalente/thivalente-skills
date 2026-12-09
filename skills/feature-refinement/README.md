@@ -41,7 +41,7 @@ Tell the agent: "Use feature-refinement with refinement-settings.yaml." The file
 
 ## Compose with other skills
 
-Set interview_skill to guided-discovery or another compatible skill. Install that skill separately or provide an explicit readable SKILL.md path. Feature refinement owns investigation and readiness; the delegate owns the interview. If the host cannot invoke it, the agent may read the configured instructions and use them. If unavailable or unsuccessful, it reports the failure and continues with the internal protocol, preserving answers.
+Set interview_skill to guided-discovery or another compatible skill. Install that skill separately or provide an explicit readable SKILL.md path. Feature refinement owns investigation and readiness; the delegate owns the interview. If the host cannot delegate an interactive interview, the main agent may apply the selected protocol directly. Parent scope, language and authorization prevail; investigated evidence is reused. If unavailable or unsuccessful, it reports the failure and continues with the internal protocol, preserving answers.
 
 Set persistence_skill and destination to delegate storage of the final artifact, for example to a tracker or local documentation tool. A persistence delegate is optional and is not bundled. Example task settings:
 
@@ -55,8 +55,8 @@ Authorize the exact create/update operation separately or in the initial task. C
 
 ## Output
 
-Markdown requirements and observable acceptance criteria, with REFINED or BLOCKED. Optional compact JSON metadata supports automation. REFINED means functional clarity, not permission to implement. See [output contract](references/output-contract.md).
+Markdown requirements and observable acceptance criteria, with REFINED or BLOCKED. Optional compact JSON refinement metadata supports automation; delivery receipts are separate and returned after writing. REFINED means functional clarity, not permission to implement. See [output contract](references/output-contract.md).
 
 ## Validation
 
-See [behavioral test scenarios](tests/scenarios.md). These specify expected behavior; execution against supported agents is still required. No runtime compatibility or quality guarantee is claimed before testing.
+See [behavioral test scenarios](tests/scenarios.md). These include fixed prompts, scripted answers and expected observations; execution against supported agents is still required. No runtime compatibility or quality guarantee is claimed before testing.
