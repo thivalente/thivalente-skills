@@ -59,3 +59,20 @@ These are static changes only. No agent runs, official validator execution, mock
 ## Third review closure
 
 Review target: 67875bbdb3dd640798f44fb8018b1746c01f36a2. Independent reviewer approved controlled exploratory validation; composition, persistence and merge remain unvalidated. Adopted R01: read-only T37 stays in one session. R02: create and verify a delivery-only checkpoint before a write when permitted and available, including tasks without interview; disclose session-only fallback if storage fails. R03: clarify T06/T21/T23/T27/T40 fixtures and observations, fix the test table boundary, align baseline interview instructions, and explicitly verify the T38 checkpoint. These are narrow corrections, not architectural expansion. Start with standalone T01/T02/T03/T05/T06 on the usual host. Use synthetic data, no real writes, and compare against a no-skill baseline. No live tests have been performed by this change. Further revisions should be driven by actual test evidence.
+
+## T01 exploratory efficiency experiment
+
+Host: Claude Code 2.1.341, claude-opus-5-5. The user supplied CLI results from the disposable Harness-Lab. No production data or writes were involved.
+
+| Run | Aggregate input including cache | Output | Thinking (included in output) | Turns | Reported list cost USD |
+|---|---:|---:|---:|---:|---:|
+| Baseline, restricted | 32517 | 2654 | 545 | 4 | 0.1067496 |
+| Manual skill reading, restricted | 75636 | 6635 | 3507 | 13 | 0.2419802 |
+| Slash invocation, restricted (activation unconfirmed) | 33066 | 2564 | 723 | 4 | 0.0977196 |
+| Slash invocation, unrestricted, project settings, read-only tool list | 60202 | 4953 | 2130 | 11 | 0.2331692 |
+
+Baseline unnecessarily questioned the allowed status and raised an unsupported blocker. The manual and unrestricted skill runs returned REFINED without questions, with some residual assumptions/derived rules to assess. The unrestricted transcript showed ten distinct tool-use IDs: three project document reads, six reference reads, and one broad Glob. Duplicate log records were not duplicate tool calls. Native activation in that run is consistent with the transcript but not conclusively established. Different host flags and cache states confound baseline comparisons. Reported list cost is not necessarily a subscription charge. These totals are cumulative across requests, not single-context sizes.
+
+Candidate change at c123763c56ddd25a2e120962b920b5783093a89e: keep the default path self-contained and concise; only load references for concrete triggers; retain all nine detailed references and their operational contracts. Do not scan a repository solely to prove completeness, batch independent reads where supported, and avoid repeating requirements across output sections. The main document decreased from 6,116 to 5,601 characters (approximately 8%); the hypothesis is reduced reference loading and output duplication, not that total package size predicts cost. Character counts are not token measurements. This follows the progressive-disclosure principle described at https://agentskills.io/specification and https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.
+
+Next: rerun T01 with the exact previous unrestricted slash invocation, same model and fixture, changing only the installed skill revision. Compare distinct tool calls, cumulative tokens, thinking, list cost, time and semantic coverage. Do not accept a cheaper run that invents material rules, omits required behavior or incorrectly reports readiness. One run is exploratory, not a stable estimate; repeat if needed and exercise complex/interview/configuration/persistence cases before accepting the optimization. No live optimized run has been completed yet.
