@@ -5,7 +5,7 @@ description: Refine a software feature, change request, issue or bug into eviden
 
 # Feature refinement
 
-Own functional completeness, not ticket management or implementation. Work in the user's language unless an output language is explicitly configured. Preserve technical identifiers.
+Own functional completeness, not ticket management or implementation. Use the configured language for the entire interaction and artifact, otherwise the user's language. Preserve technical identifiers.
 
 ## 1. Establish context
 
@@ -26,7 +26,7 @@ Track sources actually consulted, findings, conflicting evidence, assumptions, l
 
 ## 3. Resolve uncertainty
 
-If there are no material open decisions, skip the interview. Otherwise prepare a compact temporary handoff using [the template](assets/handoff-template.md). Apply [delegation](references/delegation.md) when an interview skill is configured. Pass findings, candidate decisions and the scope of the interview; delegate only the interview, not final readiness or publication. Reuse investigated evidence; load only relevant delegate instructions and reconcile affected decisions rather than repeating full investigation. If no usable delegate exists, follow [the internal interview protocol](references/interview-protocol.md).
+If there are no material open decisions, skip the interview. Otherwise prepare, only if local temporary writes are permitted, a compact temporary handoff using [the template](assets/handoff-template.md). If writing is prohibited or unavailable, use conversational state and disclose the continuity limitation. Apply [delegation](references/delegation.md) when an interview skill is configured. Pass findings, candidate decisions and the scope of the interview; delegate only the interview, not final readiness or publication. Reuse investigated evidence; load only relevant delegate instructions and reconcile affected decisions rather than repeating full investigation. If no usable delegate exists, follow [the internal interview protocol](references/interview-protocol.md).
 
 Ask one decision per turn, with evidence; ask factual questions neutrally and offer real alternatives and recommendations for decisions when supported. Reconcile answers against remaining questions and evidence. Preserve numbering and history; do not ask for already settled facts. Never turn unresolved material assumptions into requirements. If interview cannot continue, return BLOCKED with the outstanding decisions and next action.
 
@@ -38,6 +38,6 @@ Return REFINED only when downstream work can proceed without guessing material f
 
 ## 5. Deliver
 
-By default return the result to the caller. If a persistence destination or delegate is explicitly configured, follow the delegation reference and authorization boundary. Do not treat configuration alone as authorization for an external write. Do not ask for duplicate approval when the user already authorized the exact operation. On delegate failure, continue with internal consolidation and return the complete result; persist directly only through an authorized available mechanism and only if the write outcome is known not to have succeeded. Report any integration failure and unresolved write state. Never invent successful persistence.
+By default return the result to the caller. If a persistence destination or delegate is explicitly configured, follow the delegation reference and authorization boundary. Do not treat configuration alone as authorization for an external write. Do not ask for duplicate approval when the user already authorized the exact operation. On delegate failure, continue with internal consolidation and return the complete result; persist directly only through an authorized available mechanism and only if no write was attempted or reliable evidence confirms the previous write did not occur. Report any integration failure and unresolved write state. Never invent successful persistence.
 
-Keep handoff until the requested deliverable is delivered and any authorized persistence is confirmed, or the user explicitly ends the session. For interrupted sessions follow the resume procedure in the interview reference. Clean up only files created for this session, respecting project policy. Report if cleanup or durable handoff is unavailable.
+Keep handoff until the requested deliverable is delivered and any authorized persistence is confirmed, or the user explicitly ends the session. For interrupted sessions follow the resume procedure in the interview reference; for pending delivery verify the previous operation before any new write, as specified in the delegation reference. Clean up only files created for this session, respecting project policy. Report if cleanup or durable handoff is unavailable.
