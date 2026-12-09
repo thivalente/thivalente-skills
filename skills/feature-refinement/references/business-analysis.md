@@ -11,3 +11,5 @@ For each relevant aspect, identify evidence, gaps and impact. Keep only material
 - For bugs, distinguish observed behavior from expected behavior, reproduction conditions and evidence; do not invent root cause.
 
 Use compact state or validation matrices only where they clarify complex rules. Acceptance criteria must describe a condition, action and observable result, including material negative cases. Mark proposed rules until approved.
+
+Identify material quality constraints and existing behavior at risk of regression; express both as observable acceptance conditions when applicable. Do not invent numeric targets or require an exhaustive regression inventory for trivial changes.
