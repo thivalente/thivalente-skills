@@ -55,3 +55,7 @@ Second review target: f128770d167fa126cc76e8dcc7069652422fe041. Reviewer reporte
 - B02: retain accepted deferral until release. No new architecture, runtime, mandatory delegates or extra version authority.
 
 These are static changes only. No agent runs, official validator execution, mock results, token measurements or mergeability verification are claimed. Independent reviewer should focus on concrete remaining blockers and pilot design rather than repeat a broad architecture review. Real writes remain excluded until persistence behavior is validated.
+
+## Third review closure
+
+Review target: 67875bbdb3dd640798f44fb8018b1746c01f36a2. Independent reviewer approved controlled exploratory validation; composition, persistence and merge remain unvalidated. Adopted R01: read-only T37 stays in one session. R02: create and verify a delivery-only checkpoint before a write when permitted and available, including tasks without interview; disclose session-only fallback if storage fails. R03: clarify T06/T21/T23/T27/T40 fixtures and observations, fix the test table boundary, align baseline interview instructions, and explicitly verify the T38 checkpoint. These are narrow corrections, not architectural expansion. Start with standalone T01/T02/T03/T05/T06 on the usual host. Use synthetic data, no real writes, and compare against a no-skill baseline. No live tests have been performed by this change. Further revisions should be driven by actual test evidence.
