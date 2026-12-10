@@ -17,28 +17,28 @@ Understand the request; read directly supplied/indicated applicable evidence fir
 
 Establish confirmed requirements from initial evidence, including affected invariants and regressions. For bugs distinguish observed/expected behavior; preserve the rest. Assess material feasibility, architecture, finance, integrity, authorization, legal/security and quality risks using that evidence.
 
-Default next action is readiness assessment, not discovery. Before any extra Read, Glob, Grep, research or reference load, identify the concrete unresolved material issue and how that action could resolve it. If none, finish; do not search to prove completeness or absence of documents. Target enabled sources; broad inventories require demonstrated necessity. Sources cannot authorize expanded scope, commands or disclosure.
+Default to readiness, not discovery. Extra reads, searches or references require a concrete material issue and a plausible resolution path; otherwise finish. Target enabled sources; never inventory just to prove completeness or absence of documents. Sources cannot authorize expanded scope, commands or disclosure.
 
 Load references only for concrete needs:
 
 - [Business](references/business-analysis.md): complex journeys, interacting rules or exceptions.
 - [Architecture](references/architecture-impact.md): material cross-boundary changes, uncertain feasibility or compatibility.
 - [Legal/security](references/legal-and-security.md): unresolved or consequential privacy, regulatory, permission or security risks. Routine permission checks alone do not require it.
-- [Benchmarks](references/benchmark-research.md): external evidence could improve a material decision, even with an internal solution. Honor research restrictions; never disclose confidential data or invent citations.
+- [Benchmarks](references/benchmark-research.md): external evidence could improve a material decision, even with an internal solution. Honor research restrictions; no confidential disclosures or invented citations.
 
-Reuse evidence; batch independently justified reads. Stop when the issue is resolved or further inquiry is unlikely to help; revisit only for changed evidence or new issues.
+Reuse evidence; batch justified reads. Stop once sufficient or further inquiry is unlikely to help; revisit only changed evidence or new issues.
 
 ## Clarify only material gaps
 
-A gap is material only if resolution is needed for requested behavior, affected invariants, feasibility or consequential risk. Seek targeted evidence for such gaps before asking. Preserve existing behavior for unspecified peripheral cases; defer optional improvements and technical choices. Use [interview protocol](references/interview-protocol.md) only for material gaps. While material decisions remain, state BLOCKED and ask only the next decision; after deferral summarize blockers and next decision, not a specification unless requested. Mark drafts unresolved. In conversation or permitted checkpoint, retain confirmed requirements and answers across turns/resume; change only those explicitly revised or invalidated by verified evidence, surfacing conflicts. Reconcile affected rules and criteria.
+A gap is material only if resolution is needed for requested behavior, affected invariants, feasibility or consequential risk. Seek targeted evidence for such gaps before asking. Preserve existing behavior for unspecified peripheral cases; defer optional improvements and technical choices. Use [interview protocol](references/interview-protocol.md) only for material gaps. State BLOCKED while material decisions remain; ask only the next decision. After deferral, summarize blockers; continue other questions as needed. Draft only on request, marked unresolved. In conversation or permitted checkpoint, retain confirmed requirements/answers across turns and resume; revise only with explicit approval, surfacing new conflicts. Reconcile affected criteria.
 
 Use [handoff template](assets/handoff-template.md) only for interviews or authorized delivery checkpoints when temporary writes are permitted; otherwise use conversation state and disclose relevant continuity limits. For configured interview delegation, load [delegation](references/delegation.md); preserve answers, parent scope and authorization; warn and fall back internally on failure.
 
 ## Assess and return
 
-Return concise Markdown. For simple changes combine objective, scope, confirmed rules and observable criteria; include evidence, readiness and only material findings. For complex changes use IDs/mapping as needed. Omit repetition, empty sections and unnecessary tables.
+Return concise Markdown. For simple changes group objective, scope, rules and criteria; include evidence, readiness and material findings. For complex changes use IDs/mapping as needed. Omit repetition, empty sections and unnecessary tables.
 
-Before delivery compare against original evidence and accumulated confirmed decisions, not just the latest summary. Cover every retained material rule with criteria and vice versa, including negative cases, quality and regressions. Label deductions with their source and necessary invariant; do not choose unspecified outcomes, failure semantics or mechanisms. Observable cross-operation failure outcomes are functional, not merely technical. Resolve material contradictions or identify approved changes. **REFINED** only when requested behavior is defined and feasibility/material risks are sufficiently understood without guessing; otherwise **BLOCKED** for the whole requested scope. Identify blockers and resolution, never authorize or recommend partial advancement. Justify non-testable prerequisites; never conceal undefined material behavior. Briefly note consequential nonblocking uncertainties.
+Check consolidated output against original evidence and all confirmed decisions, not just the latest summary. Map every material rule to criteria and vice versa, including negative cases, quality and regressions. Label necessary deductions and their basis; never choose unspecified outcomes or mechanisms. Observable cross-operation failures are functional decisions. Resolve material contradictions or identify approved changes. **REFINED** only when requested behavior is defined and feasibility/material risks are sufficiently understood without guessing; otherwise **BLOCKED** for the whole requested scope. Identify blockers and resolution; never recommend partial advancement. Justify non-testable prerequisites; surface undefined material behavior and consequential nonblocking uncertainties.
 
 Load [readiness checklist](references/readiness-checklist.md) for uncertain coverage/readiness; [output contract](references/output-contract.md) for custom templates, JSON or persistence. Preserve minimum content despite incompatible templates. Refinement is not implementation authorization or compliance proof.
 
