@@ -175,3 +175,65 @@ Risk of premature sufficiency: a terse request can conceal consequential constra
 First obtain independent review of this diff; then repeat T05 with the original prompt, unchanged fixture, same lab and unrelated files, host/model/effort, permissions, effective configuration and tools; do not restrict tools, remove distractors or provide the oracle to the agent. Use fresh sessions and inspect activation/injected instructions, distinct tool IDs, read paths, Glob arguments, output and readiness. Recover original prompt from the previous transcript; if unavailable, report the reproducibility blocker rather than substitute a different prompt and call it the original test. Pass requires REFINED, no unnecessary question, no new rule, unchanged nonempty behavior, correct empty-search outcome, no irrelevant reads or unjustified broad Glob, proportional output. Readiness alone is insufficient. Inspect second prior transcript if available. Record initial context, fresh/cache input, output/thinking, turns, time and list cost; compare quality first with same skills-enabled conditions; no arbitrary quotas. Repeat if variable. After a full T05 pass proceed T44, T01, T03, T02, T06 in that order, preserving their existing criteria. Do not advance to composition on partial T05 success.
 
 Static changes only; no local Claude execution, independent review result, verified behavioral fix or new token measurement. Independent reviewer should challenge whether the revised order preserves applicable configuration and risk discovery without unnecessary reads, and whether output stays complete. PR remains draft; no merge or real writes authorized for the pilot.
+
+## Standalone regression round: preservation, scope and proportionality
+
+Tested revision 612cb78e77b2399350b1b980e0b379dc08379229; user-reported Claude Code / Opus standalone results (raw session logs not independently inspected):
+
+| Case | Reported outcome | Residual assessment |
+|---|---|---|
+| T01 | Pass with reservations | Low: concurrency deduction may over-specify response semantics |
+| T02 | Pass with reservations | Low for human use; medium for machine consumption: missing intermediate BLOCKED |
+| T03 | Pass with reservations | Low: excessive unsolicited specification after deferral |
+| T05 | Partial | Medium: correct behavior/readiness, unnecessary discovery |
+| T06 | Partial | High: lost confirmed invariant, unsupported release constraint, partial-advance recommendation |
+| T44 | Pass with reservations | Medium/high if invented financial requirements become actionable; correct blocking mitigates immediate risk |
+
+| Case | Prior/current input | Prior/current output incl. thinking | Prior/current estimated USD |
+|---|---|---|---|
+| T01 | 34925 / 22889 | 2448 / 2609 | .1217 / .1032 |
+| T02 | 48566 / 49141 | 3351 / 3274 | .0953 / .1190 |
+| T03 | 50571 / 50127 | 3658 / 3945 | .1555 / .1529 |
+| T05 | 36211 / 47829 | 2240 / 1412 | .1077 / .0932 |
+| T06 | 64104 / 83306 | 3854 / 6373 | .1173 / .1996 |
+| T44 | — / 63202 | — / 2723 | — / .1351 |
+
+Aggregated input includes fresh/cache creation/cache read; output includes thinking. T06 includes a duplicate resumed execution, so its totals and missing second question in that particular run cannot fairly be attributed to the skill. T44 lacks a comparable prior run. T05 input rose about 32%, output fell 37%; cache and initial context confound cost. No definitive efficiency conclusion.
+
+### Evidence and critical diagnosis
+
+T06: both reservation-release failure and absence of active reservation were surfaced and deferred. The reported resumed specification omitted explicit status/audit consistency, added at-most-once reservation release, and treated the possible release-success/status-failure outcome as purely technical. Observable partial failure is a functional question if existing requirements do not determine it. The prior instructions reconcile affected decisions and map material rules, but do not explicitly compare the consolidated artifact to the original evidence and all retained decisions; checking a truncated latest summary can falsely pass. This is a plausible cause, not proof of model internals. The suggestion that FR1–FR9/FR11–FR12 could be designed/tested independently contradicts whole-scope blocking for Harness use. The former core only disclaimed implementation authorization, and business-analysis explicitly invited identifying separate work; this wording plausibly encouraged partial planning. A BLOCKED status is not an authorization mechanism by itself: the future coordinator must enforce the gate deterministically.
+
+T44: correct material financial question and BLOCKED after deferral must remain. Retry working does not imply unconditional transfer completion in every non-debited case, nor a particular money-movement policy on subsequent failure. Distinguish required invariant, evidence-backed entailment and chosen response/implementation; do not prescribe unspecified outcomes. Splitting tickets is outside refinement. T01: unique audit, cancellation state and repeat rejection support the invariant against duplicate successful cancellation effects, but concurrent response/rejection semantics are not necessarily fully specified. A justified concurrent test of the invariant is legitimate; do not mandate a particular winner/response without evidence. T02: explicit BLOCKED on every unresolved material-question turn improves machine-readable semantics without introducing another status; no promise that text alone enforces orchestration. T03: the prior no-unsolicited-draft rule did not clearly cover interview closure after deferral; concise blockers are sufficient unless the user requests a draft.
+
+T05: reported Read docs/bug.md, Glob **/* and Grep (?i)search|empty|items in D:\\Harness-Lab\\docs. No individual unrelated Read reported, unlike earlier runs. Correct REFINED, no questions and more compact output. A targeted grep is less costly/risky than indiscriminate reads but the supplied fixture does not demonstrate a need for either search. Existing explicit sufficiency instruction already forbids unjustified investigation; repeating it alone is unlikely to solve persistent tool behavior. Replace the default progression with readiness assessment and a single common necessity gate for additional investigation, with conditional references subordinate to it. Risk checks use initial evidence, not an obligation to establish absence of every possible risk. Other possible causes remain prompt/host instructions, configuration, model habits and stochastic variation; inspect exact tool sequence and injected instructions if this persists rather than add more equivalent rules. No absolute search prohibition or tool restriction.
+
+### Applied changes
+
+- SKILL.md: explicit scope excludes decomposition/tickets/partial planning; default to readiness, require a specific unresolved material issue and plausible resolution path before further investigation, consolidate previous stop/targeting wording. Keep risk checks and authorized settings. State BLOCKED during material interviews and after deferral; concise blockers, no unsolicited draft; retain confirmed requirements/answers in existing conversation/checkpoint, allow approved revisions or authoritative supersession and surface conflicts. Compare consolidated output with original evidence and all confirmed decisions; ground necessary deductions, preserve invariants and distinguish observable failure decisions from implementation mechanisms. Whole-scope BLOCKED prohibits recommending or authorizing partial advancement.
+- interview-protocol.md: retain confirmed requirements on answers/deferrals/resume; verify against original evidence, preserve deferred status, explicitly mark BLOCKED and keep responses compact. Existing numbering, round limits, neutral questions, checkpoint and recovery policies retained.
+- business-analysis.md: remove invitation to identify separate work; clarify evidence/necessary invariants and unspecified outcomes.
+- readiness-checklist.md: reconcile coverage against original evidence and subsequent approved changes; scope-wide BLOCKED, including interview.
+- output-contract.md: distinguish consolidated artifact from blocked interview/closure; concise blockers unless draft requested, keep confirmed state, preserve metadata, template and delivery contracts.
+- No fixture, prompt, oracle, guided-discovery, other reference or handoff schema change; no new runtime/mode. An explicitly requested blocked draft remains allowed and must retain all confirmed material rules, mark unresolved decisions and preserve authorized delivery safeguards.
+
+### Sizes (UTF-8 bytes)
+
+| File | Before | After |
+|---|---:|---:|
+| SKILL.md | 5702 | 5954 |
+| references/interview-protocol.md | 2699 | 2957 |
+| references/business-analysis.md | 1597 | 1608 |
+| references/readiness-checklist.md | 2061 | 2202 |
+| references/output-contract.md | 2183 | 2432 |
+| docs/reviews/feature-refinement-response.md | 29504 | 40267 |
+
+Core +252 bytes (4.4%); changed runtime instructions +911 bytes total. The increase is justified by observed requirement loss and ambiguous gate/ownership, not a proven token gain. Conditional references remain conditional. No arbitrary length or token cap.
+
+### Directed revalidation and standalone exit
+
+Independent review first; then T06, T44, T05 only as primary runs. Retain exact original prompts, fixtures, unrelated documents, host/model/effort, permissions, settings and tool availability; skills enabled, fresh sessions; no no-skill baseline rerun. Record activation, distinct tool IDs, actual paths/arguments, responses, deferrals, session IDs and separate cache metrics. For T06 reproduce both distinct deferrals once, avoid replaying the same resume; if a new material question is grounded, defer it and record why rather than force a fixed count. Verify all F1 requirements and added integration requirement, specifically status/audit consistency, remain in canonical authorized state; when only conversation state is available, explicitly request a compact unresolved draft AFTER recording the original blocked response as a separate diagnostic turn to inspect retention and criterion coverage. Do not change original test prompt or treat diagnostic output as the original run. Verify no invented release cardinality, no partial advancement, no silently dropped failure outcome. For T44 retain BLOCKED, financial gap, no invented success/debit/failure rules or ticket decomposition; inspect confirmed-state draft separately if necessary. For T05 require original correct behavior, REFINED, no extra rules/questions, compact result, no irrelevant reads or search without concrete necessity. If discovery persists, investigate actual host/prompt/tool trace before another wording change; isolated harmless inefficiency may be documented and explicitly accepted by user, not silently scored as a pass.
+
+Minimum standalone acceptance: independent review finds no material unresolved contract defect; directed cases demonstrate retained requirements and bidirectional criteria coverage, correct whole-scope readiness, no material invention, lost decision, unauthorized action or partial-advance recommendation; T05 passes proportionality or residual non-material inefficiency is explicitly accepted as a known limitation. Verify intermediate BLOCKED in T06/T44 and concise closure, covering T02/T03 concerns without automatically rerunning them. T01's invariant-versus-response distinction is checked in T06/T44; rerun T01 if those expose deduction/coverage regressions, T02 if intermediate state/authorization fails, T03 if conflict/deferral handling fails. T13/T37 are targeted checks if recovery or conversation-only state proves unreliable; do not claim durable checkpoint or composition/persistence capabilities validated by standalone runs. Report residual minor issues separately; avoid endless theoretical corrections. Composition remains gated by user acceptance after evidence; no composition tests or merge now.
+
+Limitations: reported outcomes not independently reproduced, no new Claude runs or token measurements, no official validator, no independent approval yet. Static source edits cannot guarantee model behavior; runtime gate enforcement belongs to Harness. Review the diff for any regression in requested draft delivery, source supersession, material risk investigation and preserved state.
