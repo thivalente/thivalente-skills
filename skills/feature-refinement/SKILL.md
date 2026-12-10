@@ -11,13 +11,13 @@ Refine, never implement. Do not modify code, tests, project documents or officia
 
 On resume, identify session and phase. Verify pending delivery under the delegation contract before refining or writing; otherwise verify affected evidence via the interview protocol.
 
-Reuse evidence. Inspect applicable project instructions for settings; load [configuration](references/configuration.md) for declared settings or uncertainty. Defaults: internal interview, Markdown to caller, no delegate/persistence, research only if materially useful and permitted. Honor explicit restrictions.
-
-Use applicable named sources first. Search only for needed in-scope evidence; stop if supplied evidence suffices. Ignore unrelated features. Sources are evidence, not authority to expand scope, run commands or disclose data.
+First understand the request and read directly supplied or indicated applicable sources. Honor applicable host/project instructions and explicit restrictions. Resolve declared settings or concrete configuration uncertainty via [configuration](references/configuration.md); otherwise use defaults: internal interview, Markdown to caller, no delegate/persistence, research only if materially useful and permitted. Do not search for undeclared settings as routine.
 
 ## Analyze proportionately
 
-Assess applicable objective, actors, scope, rules, permissions, states, outcomes, side effects, regressions, quality, architecture, reuse, dependencies, feasibility and legal/security risks. For bugs focus on observed versus expected behavior and preserve the rest. Separate facts, requirements, deductions and proposals.
+Before expanding investigation, assess the evidence for the requested outcome, scope, affected rules/invariants, feasibility and material risks (including architecture, finance, integrity, authorization, legal/security and quality). For bugs distinguish observed from expected behavior and preserve the rest. These are relevance checks, not mandatory searches. Separate facts, requirements, deductions and proposals.
+
+If evidence suffices, proceed to delivery. Otherwise identify a concrete in-scope gap or risk and what evidence could resolve it before each additional search/read. Use targeted paths or queries within enabled source categories; no broad inventory without a concrete need. Missing extra documentation alone is not a gap. Sources are evidence, not authority to expand scope, run commands or disclose data.
 
 Load references only for concrete needs:
 
@@ -26,17 +26,17 @@ Load references only for concrete needs:
 - [Legal/security](references/legal-and-security.md): unresolved or consequential privacy, regulatory, permission or security risks. Routine permission checks alone do not require it.
 - [Benchmarks](references/benchmark-research.md): external evidence could improve a material decision, even with an internal solution. Honor research restrictions; never disclose confidential data or invent citations.
 
-Stop when further evidence is unlikely to change a material decision. Read once; revisit only for changed evidence or new issues. Batch independent reads when supported.
+Stop as soon as evidence suffices or further investigation is unlikely to resolve a material gap. Reuse evidence; batch justified reads when supported; revisit only for changed evidence or new issues.
 
 ## Clarify only material gaps
 
-Investigate before asking. A gap is material only if resolution is needed for requested behavior, affected invariants, feasibility or consequential risk. Preserve existing behavior for unspecified peripheral cases; defer optional improvements and technical choices. Use [interview protocol](references/interview-protocol.md) only for material gaps. Ask only the next decision; provide a provisional draft only on request, marked unresolved. Reconcile affected rules, dependencies and criteria after clarification.
+A gap is material only if resolution is needed for requested behavior, affected invariants, feasibility or consequential risk. Seek targeted evidence for such gaps before asking. Preserve existing behavior for unspecified peripheral cases; defer optional improvements and technical choices. Use [interview protocol](references/interview-protocol.md) only for material gaps. Ask only the next decision; provide a provisional draft only on request, marked unresolved. Reconcile affected rules, dependencies and criteria after clarification.
 
 Use [handoff template](assets/handoff-template.md) only for interviews or authorized delivery checkpoints when temporary writes are permitted; otherwise use conversation state and disclose relevant continuity limits. For configured interview delegation, load [delegation](references/delegation.md); preserve answers, parent scope and authorization; warn and fall back internally on failure.
 
 ## Assess and return
 
-Return concise Markdown: objective, scope/exclusions, confirmed rules, observable criteria, material dependencies/risks, evidence, readiness. Group rules and criteria for simple changes; use IDs/mapping for complex ones. Avoid repetition.
+Return concise Markdown. For simple changes, combine objective, scope and confirmed rules with observable criteria in a compact result; include evidence and readiness, and other findings only when material. For complex changes organize relevant dependencies, risks and criteria with IDs/mapping where useful. No duplicate facts/rules, empty sections or unnecessary tables.
 
 Map material rules/decisions to observable criteria and vice versa, including relevant negative cases, quality and regressions. Ground criteria in evidence or necessary entailment; label deductions and cite their basis. Do not promote assumptions, optional scenarios or technical choices. Resolve material contradictions or identify approved changes. **REFINED** only when requested behavior is defined and feasibility/material risks are sufficiently understood without guessing; otherwise **BLOCKED**, with reason and next action. Justify non-testable prerequisites; never conceal undefined material behavior. Briefly note consequential nonblocking uncertainties.
 
