@@ -5,7 +5,7 @@ description: Refine software features and bugs into evidence-based functional re
 
 # Feature refinement
 
-Refine only; no decomposition, tickets, implementation or partial planning. Do not modify code, tests, project documents or official records; only permitted temporary checkpoints and explicitly authorized delivery are exceptions. Use the configured or user's language throughout; preserve technical identifiers.
+Refine only; no decomposition, tickets, implementation or partial planning. Do not modify code, tests, project documents or official records; only permitted temporary checkpoints and explicitly authorized delivery are exceptions. Use the configured or user's language throughout; keep technical identifiers and readiness literals REFINED and BLOCKED untranslated.
 
 ## Context and reference loading
 
@@ -30,9 +30,9 @@ Reuse evidence; batch justified reads. Stop when sufficient or further inquiry i
 
 ## Clarify only material gaps
 
-A gap is material only if resolution is needed for requested behavior, affected invariants, feasibility or consequential risk. Seek targeted evidence for such gaps before asking. Preserve existing behavior for unspecified peripheral cases; defer optional improvements and technical choices. Use [interview protocol](references/interview-protocol.md) only for material gaps. State BLOCKED while material decisions remain; ask only the next decision. After deferral, summarize blockers; continue other questions as needed. Draft only on request (including explicit draft delivery), marked unresolved. In conversation or permitted checkpoint, retain confirmed requirements/answers across turns and resume; revise only with explicit approval or authoritative supersession, surfacing conflicts. Reconcile affected criteria.
+A gap is material only if resolution is needed for requested behavior, affected invariants, feasibility or consequential risk. Seek targeted evidence for such gaps before asking. Preserve existing behavior for unspecified peripheral cases; defer optional improvements and technical choices. For material gaps, prepare the parent queue using [interview protocol](references/interview-protocol.md); exclude settled and nonmaterial items before assigning question IDs and freezing the total. State BLOCKED while material decisions remain; ask only the next decision. After deferral, summarize blockers; continue other questions as needed. Draft only on request (including explicit draft delivery), marked unresolved. In conversation or permitted checkpoint, retain confirmed requirements/answers across turns and resume; revise only with explicit approval or authoritative supersession, surfacing conflicts. Reconcile affected criteria.
 
-Use [handoff template](assets/handoff-template.md) only for interviews or authorized delivery checkpoints when temporary writes are permitted; otherwise use conversation state and disclose relevant continuity limits. For configured interview delegation, load [delegation](references/delegation.md); preserve answers, parent scope and authorization; warn and fall back internally on failure.
+Use [handoff template](assets/handoff-template.md) only for interviews or authorized delivery checkpoints when temporary writes are permitted; otherwise use conversation state and disclose relevant continuity limits. If an interview is needed and a delegate is configured, resolve and load [delegation](references/delegation.md) and the selected protocol before emitting Q1. Preserve the parent queue and authorization; warn and fall back internally on failure.
 
 ## Assess and return
 
