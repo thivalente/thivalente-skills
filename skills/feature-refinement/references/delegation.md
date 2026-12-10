@@ -8,7 +8,8 @@ Follow host and user instructions. Use only skills installed and explicitly sele
 
 - If the host supports interactive delegation and returning interview state, delegate the interview.
 - If only skill loading or noninteractive invocation is available, apply the selected interview protocol in the main session, which handles user interaction.
-- If neither is available, or the selected protocol conflicts materially or fails, warn and use the internal protocol. Do not invent host capabilities.
+- Apply parent precedence before assessing compatibility: omit or adapt conflicting delegate mechanics within the parent's restrictions. A prohibited or unavailable temporary handoff alone is not a failure if the interview can use permitted canonical state (including conversation state).
+- If neither mode is available, the selected protocol cannot perform its essential interview function under those restrictions, or delegation fails, warn and use the internal protocol. Do not invent host capabilities.
 
 ## Interview contract
 
