@@ -1,6 +1,6 @@
 # Business analysis
 
-For each relevant aspect, identify evidence, gaps and impact. Keep only material findings.
+Assess only aspects relevant to the requested change; preserve peripheral behavior. Keep material findings.
 
 - Objective, user value, actors, roles, triggering events, existing pain and desired observable outcome.
 - Scope and exclusions; distinguish new behavior, existing behavior to preserve and unrelated improvements.
@@ -10,6 +10,6 @@ For each relevant aspect, identify evidence, gaps and impact. Keep only material
 - Dependencies, affected users, compatibility and operational impacts; identify potential separate work without final decomposition.
 - For bugs, distinguish observed behavior from expected behavior, reproduction conditions and evidence; do not invent root cause.
 
-Use compact state or validation matrices only where they clarify complex rules. Acceptance criteria must describe a condition, action and observable result, including material negative cases. Mark proposed rules until approved.
+Use compact state or validation matrices only where they clarify complex rules. Acceptance criteria must describe a condition, action and observable result, including material negative cases. Ground criteria in evidence or labeled necessary entailment; keep optional proposals separate until approved.
 
 Identify material quality constraints and existing behavior at risk of regression; express both as observable acceptance conditions when applicable. Do not invent numeric targets or require an exhaustive regression inventory for trivial changes.
