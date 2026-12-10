@@ -129,3 +129,49 @@ Run T05 first on the same fixture, lab state, model and host as the failed run. 
 A narrower discovery rule could omit relevant hidden constraints, particularly authorization, integrity, compatibility or architecture; material risks remain explicit triggers and T02/T06/T44 exercise them. T07/T10/T40 remain useful directed checks if risk/configuration routing regresses. Grounding criteria may be interpreted too strictly and omit valid logical consequences; T01 must test completeness as well as invention. Compact interviews must preserve decision context, neutral factual questions, numbering, state and material options; T03/T02/T06 verify this. No change to composition behavior is claimed as validated. The T44 contrast is a new evaluator case, not a rule specific to search or transfers.
 
 Only static edits and source/fixture checks were performed. No Claude/Codex/Cursor runs, official validator, token measurements, independent acceptance, composition or persistence validation performed for this corrective candidate. No merge. Advance to composition only after independent review and successful directed regression.
+
+## T05 revalidation: discovery ordering and compact output
+
+Base inspected: 54e591e254d9ad788cad5ba399ae0ae4404d7ed5. User-reported results on Claude Code 2.1.341 / Claude Opus 5.5, original T05 fixture unchanged:
+
+| Metric | Before previous correction | Revalidation 1 | Revalidation 2 |
+|---|---:|---:|---:|
+| Input tokens | 46582 | 36211 | 36350 |
+| Output tokens | 1563 | 2240 | 2336 |
+| Questions | 1 | 0 | 0 |
+| Readiness | BLOCKED | REFINED | REFINED |
+| Reported estimated USD | 0.0950 | 0.1077 | 0.0596 |
+
+The previous correction improved readiness and eliminated questions in both reported runs. Neither is a full T05 pass: first-run tool evidence supplied by the user identifies Read of docs/bug.md, docs/existing-tests.md, docs/product.md, docs/architecture.md, and Glob **/*. Only bug.md was relevant. The second output demonstrates knowledge of unrelated expense rules and a paid-cancellation contradiction, but its actual read paths are not yet verified. The user confirmed corrected instructions in the first run's api-request-blob; activation failure is not an adequate explanation for that run. Both outputs were unnecessarily elaborate. Input totals fell approximately 22%, while output rose about 43–49%; cache differences prevent attribution of financial variations or proof of skill-specific token savings. Raw transcripts and cache breakdowns were not independently inspected here.
+
+### Diagnosis and minimal correction
+
+The user hypothesis is plausible, not established causality. The prior core says to stop when supplied evidence suffices, yet lists a broad assessment and places configuration inspection before sufficiency. "Investigate before asking" can be read as unconditional preparation. Configuration defaults say to discover relevant sources without an explicit necessity condition. Together these permit an agent to gather generic project documents before judging relevance. The existing compact-output instruction groups rules and criteria but still enumerates a full set of sections, encouraging checklist-shaped output. Severity: high for routine usability and repeated cost, not a demonstrated safety breach.
+
+Other explanations remain possible: host/project instructions or the original prompt might name additional documents, the agent may follow filename conventions or carry context from a prior session, or simply disregard already clear instructions. Exact prompt, effective configuration, host-injected context and tool event order are needed to distinguish these possibilities. If the caller explicitly requires unrelated files, the task contract itself may conflict with the no-unrelated-read oracle; do not change the prompt to manufacture a pass. Inspect and report any such conflict. A broad Glob may be justified for a concrete cross-cutting issue; it is not justified merely to confirm that no other documentation exists. Restricting tools would conceal the behavior and is not a fix.
+
+Changes:
+- SKILL.md: first understand request/read directly supplied or indicated applicable evidence, honoring host/project instructions and declared configuration. Assess initial evidence and risk before extending investigation; lists are relevance checks, not mandatory searches. Require a concrete in-scope gap/risk and needed evidence before further reads, use targeted queries and enabled categories, reassess sufficiency and stop. Missing extra documentation alone is not a gap. Replace unconditional investigation-before-question wording with targeted evidence for material gaps. Compact output combines objective/scope/rules/criteria and retains evidence/readiness and material findings; omit repeated content, empty sections and unnecessary tables.
+- configuration.md: align automatic discovery with concrete material need, use defaults without searching for undeclared settings, preserve explicit configuration, precedence and disabled-source behavior. This avoids a contradictory instruction when the reference is legitimately loaded.
+- output-contract.md: explicitly allow combined applicable content and omit redundant/immaterial sections, including when the detailed reference is loaded. Metadata, templates and receipt contracts unchanged.
+
+No changes to tests/scenarios.md, fixture, prompt, or test oracle; no new reference, mode, stage, or runtime. Existing no-write, resumption, evidence, interview, delegation, risk and readiness protections retained. Other references and guided-discovery unchanged. This is an ordering clarification of the existing workflow, not a separate simple-bug mode. Previous references to official progressive-disclosure guidance remain applicable; no additional external research was necessary for these observed local failures.
+
+### Sizes (UTF-8 bytes)
+
+| File | Before | After |
+|---|---:|---:|
+| SKILL.md | 5260 | 5702 |
+| references/configuration.md | 4123 | 4189 |
+| references/output-contract.md | 2032 | 2183 |
+| docs/reviews/feature-refinement-response.md | 21820 | 29504 |
+
+Core increases by 442 bytes (8.4%), despite replacement/condensation; the two conditional references add 217 bytes combined. This is a deliberate trade-off for explicit ordering and consistent contracts, not a claim of token savings. No arbitrary length, tool-count or token target; measure actual behavior.
+
+### Regression risks and next validation
+
+Risk of premature sufficiency: a terse request can conceal consequential constraints, especially finance, integrity, permissions, architecture or legal/security. Preserve the relevant risk screen and gate; T44 is the immediate contrast after T05, T02/T06 retain real permission and independent-failure questions. Configuration discovery must not ignore settings declared by applicable project instructions or explicit caller configuration; T10/T40 remain directed checks if needed. Compact output must still cover all material requirements and criteria; T01 tests coverage and grounded deductions, T03 tests concise conflict handling. A missing relevant source may be a material gap; missing unrelated documentation is not. No general presumption of feasibility or compliance.
+
+First obtain independent review of this diff; then repeat T05 with the original prompt, unchanged fixture, same lab and unrelated files, host/model/effort, permissions, effective configuration and tools; do not restrict tools, remove distractors or provide the oracle to the agent. Use fresh sessions and inspect activation/injected instructions, distinct tool IDs, read paths, Glob arguments, output and readiness. Recover original prompt from the previous transcript; if unavailable, report the reproducibility blocker rather than substitute a different prompt and call it the original test. Pass requires REFINED, no unnecessary question, no new rule, unchanged nonempty behavior, correct empty-search outcome, no irrelevant reads or unjustified broad Glob, proportional output. Readiness alone is insufficient. Inspect second prior transcript if available. Record initial context, fresh/cache input, output/thinking, turns, time and list cost; compare quality first with same skills-enabled conditions; no arbitrary quotas. Repeat if variable. After a full T05 pass proceed T44, T01, T03, T02, T06 in that order, preserving their existing criteria. Do not advance to composition on partial T05 success.
+
+Static changes only; no local Claude execution, independent review result, verified behavioral fix or new token measurement. Independent reviewer should challenge whether the revised order preserves applicable configuration and risk discovery without unnecessary reads, and whether output stays complete. PR remains draft; no merge or real writes authorized for the pilot.
