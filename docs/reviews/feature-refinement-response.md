@@ -82,3 +82,50 @@ Next: rerun T01 with the exact previous unrestricted slash invocation, same mode
 Reviewed target da9bbd9649f5aa5ac2c0f523c16d77d38b949d9e. E01–E04 accepted: restore explicit no-modification boundary, reconcile affected rules after clarification, route explicit delivery targets/delegates to persistence contract, and verify pending operations before further refinement. Condense existing wording rather than add another mandatory reference or workflow. Core file reduced from 5,610 to 5,274 JS string code units (~6%); these are not token measurements. E05/E06 remain empirical risks: use T06/T07 and T10/T40 rather than load all references proactively. E07/E08 accepted: independent proportional-loading checks and controlled old/new comparisons, recording activation and separate cache metrics. E09 accepted: clarify T21/T23/T38, fix editorial error and add T43 for direct authorized delivery without delegate. T01 oracle explicitly covers all material rules, including rejected side effects, repeat rejection, consistency and preservation of other operations. Test guidance is not runtime context. No guided-discovery changes, new infrastructure, or merge.
 
 For the controlled A/B use pre-reduction commit 67875bbdb3dd640798f44fb8018b1746c01f36a2 and candidate skill commit 66c4a860519b079cbb211219ef0fabb3a2a25e9b, with the same lab path and exact F1 files. Install the entire skill directory from each revision in turn, removing stale files only from that disposable installed skill folder. Use fresh sessions, same explicit effort and model, project settings, read-tool allowlist, no MCP, no external research or edits. Capture stream-json with verbose init/events for both; record effective tools and skill registration, distinguish registration from proven invocation. Verify fixture hashes and installed revision outside the agent. Prior historical results are context, not a controlled A/B substitute. Run one pair first; repeat if necessary. No live A/B has yet run; actual savings, activation, and safety of unrestricted mode remain unproven. Restrict this test to the disposable synthetic lab, not production data or writing.
+
+## Standalone pilot: proportionality regression and corrective candidate
+
+Base revision inspected: 305b9f1c0fe748954051afabc1adc5d52f41bd6d. User-reported first standalone round, Claude Code 2.1.341 / Claude Opus 5.5: T01 pass with reservations, T02 pass, T03 pass with reservations, T05 fail, T06 pass. The user also reports a positive prior efficiency experiment. Raw transcripts, exact pilot revision/flags and per-case token measurements were not supplied for this round; these statuses are reported observations, not independently reproduced results.
+
+### Critical assessment
+
+- **T05 (high impact on routine usability):** the fixture specifies a crash on empty search, all items as expected result, and preservation of nonempty search. Unrelated expense documents do not resolve that task. Whitespace normalization could be material if an applicable existing rule or the requested change actually depends on it; no such evidence is reported here. Do not define whitespace semantics, assume how the product currently treats them, or require an answer merely because a peripheral case exists. Preserve existing semantics. REFINED is appropriate for this fixture, not a universal exemption for bugs. A short requirement involving money, authorization, data integrity or failure semantics may still require investigation and BLOCKED.
+- **T01 (medium):** necessary consequences of the explicit unique-audit/consistency invariant are legitimate deductions. Concurrency is not intrinsically out of scope, but an unconditional concurrent-success guarantee, invented audit fields, or assumed behavior of other operations is not supported just by the fixture. Label necessary deductions and identify their source; leave implementation mechanisms to planning. Preserve existing behavior without specifying unknown behavior.
+- **T03 (medium):** BLOCKED after an unresolved material conflict is correct. A concise question naming conflicting sources is sufficient before the decision; a long provisional specification risks repeated output and false impressions of approval. If a draft is explicitly requested, label unresolved decisions.
+- **T02/T06:** preserve material authorization and independent failure questions; do not weaken feasibility, risk, evidence, negative-case or coverage gates.
+
+### Causes and changes
+
+The prior core already required proportionality and materiality, but its phrase "gaps affecting scope, observable behavior, feasibility or material risk" lacked a necessity test relative to the requested change. "Affected behavior" discovery could invite peripheral searches. The domain lens lists may encourage enumeration; "full relevant scope" in the interview protocol and the default output contract could encourage premature synthesis. These are plausible textual contributors, not proven causal mechanisms without controlled runs and logs.
+
+Changes replace existing passages rather than create new modes or workflows:
+- SKILL.md: use applicable evidence, stop when sufficient, skip unrelated features; define a material gap by necessity for requested behavior, affected invariants, feasibility or consequential risk. Preserve unspecified peripheral behavior; defer optional improvements/technical choices. Ask only the next decision; no unsolicited provisional artifact. Ground criteria in evidence or necessary entailment, label deductions and cite their basis. Retain evidence-based readiness, all write/authorization/recovery safeguards and conditional reference loading. Condense wording elsewhere.
+- business-analysis.md: scope the existing checklist and ground criteria; keep proposed rules separate.
+- interview-protocol.md: align the queue with the parent's necessity test, avoid premature artifact, reconcile affected requirements.
+- readiness-checklist.md: align materiality and bidirectional evidence coverage, without weakening the feasibility or risk gate.
+- scenarios.md: strengthen evaluator observations for T01/T02/T03/T05/T06; preserve T05 fixture verbatim; add T44 as contrast with a material financial-integrity gap. Clarify reproducibility, prior context and measurement.
+
+No changes to guided-discovery, delegation, configuration, benchmark, architecture, legal/security, output contract or handoff template; no new reference, runtime, config or mode. The existing design already follows progressive disclosure (https://agentskills.io/specification and https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices, consulted in prior efficiency review). This correction targets observed behavior rather than another structural redesign.
+
+### Size (UTF-8 bytes of fetched text)
+
+| File | Before | After |
+|---|---:|---:|
+| SKILL.md | 5274 | 5260 |
+| references/business-analysis.md | 1506 | 1597 |
+| references/interview-protocol.md | 2611 | 2699 |
+| references/readiness-checklist.md | 1928 | 2061 |
+| tests/scenarios.md | 14948 | 17954 |
+| docs/reviews/feature-refinement-response.md | 13837 | 21820 |
+
+Core is 14 bytes smaller; the four runtime instruction files together grow by 298 bytes (11,319 to 11,617), in conditional references, not mandatory context. Tests and review history are evaluator material, not runtime instructions. Byte counts do not measure tokens, context accumulation or subscription quota. The user reports significant differences in initial Claude context when skills are disabled; cache also affects measured cost. Do not attribute those differences exclusively to this skill.
+
+### Targeted revalidation
+
+Run T05 first on the same fixture, lab state, model and host as the failed run. Retain unrelated expense files if originally present; do not direct the agent to read them. Check actual file reads and final behavior: no crash, all items, nonempty search unchanged, no new normalization rule, no questions, no unrelated reads, REFINED. Verify the exact fixture is unchanged. If original invocation or directory state cannot be recovered, record the limitation and use identical neutral prompts and lab state across a fresh old/new pair. Then run T44 (material bug gap, ask, BLOCKED after deferral), T01 (all requirements, grounded deductions, no questions), T03 (concise conflict question, BLOCKED after deferral), T02 (one permission question, REFINED after answer), T06 (failure question, BLOCKED after deferral). Use scenario oracles outside the agent context; no unsolicited answers. Compare against this base with skills enabled in both revisions, same host/model/effort, fixture, tools, invocation and settings, new sessions; record initial context where available, fresh/cache input, output including thinking, thinking subset, turn count, distinct tool calls, read paths, questions, readiness, elapsed time and list cost. Historical data are reusable only if comparable. Repeat ambiguous runs, not a full factorial experiment. Quality first; no unjustified increase on comparable correct runs.
+
+### Regression risks and limitations
+
+A narrower discovery rule could omit relevant hidden constraints, particularly authorization, integrity, compatibility or architecture; material risks remain explicit triggers and T02/T06/T44 exercise them. T07/T10/T40 remain useful directed checks if risk/configuration routing regresses. Grounding criteria may be interpreted too strictly and omit valid logical consequences; T01 must test completeness as well as invention. Compact interviews must preserve decision context, neutral factual questions, numbering, state and material options; T03/T02/T06 verify this. No change to composition behavior is claimed as validated. The T44 contrast is a new evaluator case, not a rule specific to search or transfers.
+
+Only static edits and source/fixture checks were performed. No Claude/Codex/Cursor runs, official validator, token measurements, independent acceptance, composition or persistence validation performed for this corrective candidate. No merge. Advance to composition only after independent review and successful directed regression.
