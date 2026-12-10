@@ -3,6 +3,9 @@
 - Handoff schema version: 1
 - Unique session ID / requirement identity:
 - Requirement revision or content identity:
+- Work item (repository, number, url, title, state) if resolved:
+- Approval mode / approval scope and revision:
+- Interviewer handoff paths created in this session:
 - Phase / next action:
 - Objective, scope, language, authorization:
 - Effective configuration and delegates:
