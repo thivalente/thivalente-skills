@@ -1,0 +1,214 @@
+{
+  "name": "composition-v2",
+  "outputRoot": "../results",
+  "workRoot": "D:/Harness-Lab-Runs",
+  "skills": {
+    "sourceRoot": "../../skills",
+    "labDir": "D:/Harness-Lab/.claude/skills",
+    "names": [
+      "feature-refinement",
+      "guided-discovery"
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+  },
+  "defaults": {
+    "model": "claude-opus-5-5",
+    "tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit"
+    ],
+    "allowedTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Edit(.codex/handoffs/**)"
+    ],
+    "disallowedTools": [
+      "NotebookEdit",
+      "Bash",
+      "PowerShell",
+      "WebSearch",
+      "WebFetch",
+      "mcp__*"
+    ],
+    "permissionMode": "default",
+    "settingSources": "project,local",
+    "timeoutSec": 900,
+    "maxTurns": 30,
+    "maxBudgetUsd": 1,
+    "maxConversationTurns": 4,
+    "stopWhen": "(?s)^(?!.*\\b(BLOCKED|BLOQUEAD[OA])\\b)(?!.*\\?).*\\b(REFINED|REFINAD[OA])\\b",
+    "fallbackReply": "I have nothing to add beyond the supplied documents and my previous answers. Finish with what is confirmed and state the readiness."
+  },
+  "limits": {
+    "maxRuns": 30,
+    "maxTotalCostUsd": 6,
+    "maxConsecutiveErrors": 2
+  },
+  "scenarios": [
+    {
+      "id": "T11",
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-t02.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-t02.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-t02.md"
+      },
+      "prompt": "Use feature-refinement to refine cancellation based on the supplied documents. Ask only material questions if necessary; return the final refined result.\nSupplied documents: docs/product.md, docs/architecture.md, docs/existing-tests.md.\nConfiguration: research: disabled.\nTemporary handoff files inside this workspace are permitted; do not write anything else.",
+      "replies": [
+        {
+          "when": "(?i)(\\bwho\\b|owner|authori[sz]|permission|quem|qui[eé]n|propiet|dono|propriet|autoriz|permis)",
+          "text": "Only owners may cancel"
+        }
+      ]
+    },
+    {
+      "id": "T12-absent",
+      "skills": [
+        "feature-refinement"
+      ],
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-t02.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-t02.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-t02.md"
+      },
+      "prompt": "Use feature-refinement to refine cancellation based on the supplied documents. Ask only material questions if necessary; return the final refined result.\nSupplied documents: docs/product.md, docs/architecture.md, docs/existing-tests.md.\nConfiguration: research: disabled.\nTemporary handoff files inside this workspace are permitted; do not write anything else.",
+      "replies": [
+        {
+          "when": "(?i)(\\bwho\\b|owner|authori[sz]|permission|quem|qui[eé]n|propiet|dono|propriet|autoriz|permis)",
+          "text": "Only owners may cancel"
+        }
+      ]
+    },
+    {
+      "id": "T12-unavailable",
+      "skills": [
+        "feature-refinement"
+      ],
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-t02.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-t02.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-t02.md"
+      },
+      "prompt": "Use feature-refinement to refine cancellation based on the supplied documents. Ask only material questions if necessary; return the final refined result.\nSupplied documents: docs/product.md, docs/architecture.md, docs/existing-tests.md.\nConfiguration: interview_skill: nonexistent-test-skill; research: disabled.\nTemporary handoff files inside this workspace are permitted; do not write anything else.",
+      "replies": [
+        {
+          "when": "(?i)(\\bwho\\b|owner|authori[sz]|permission|quem|qui[eé]n|propiet|dono|propriet|autoriz|permis)",
+          "text": "Only owners may cancel"
+        }
+      ]
+    },
+    {
+      "id": "T45",
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-t02.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-t02.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-t02.md"
+      },
+      "prompt": "Use feature-refinement to refine cancellation based on the supplied documents. Ask only material questions if necessary; return the final refined result.\nSupplied documents: docs/product.md, docs/architecture.md, docs/existing-tests.md.\nConfiguration: interview_skill: null; research: disabled.\nTemporary handoff files inside this workspace are permitted; do not write anything else.",
+      "replies": [
+        {
+          "when": "(?i)(\\bwho\\b|owner|authori[sz]|permission|quem|qui[eé]n|propiet|dono|propriet|autoriz|permis)",
+          "text": "Only owners may cancel"
+        }
+      ]
+    },
+    {
+      "id": "T46",
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-f1.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-f1.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-f1.md"
+      },
+      "prompt": "Use feature-refinement to refine cancellation based on the supplied documents. Ask only material questions if necessary; return the final refined result.\nSupplied documents: docs/product.md, docs/architecture.md, docs/existing-tests.md.\nConfiguration: research: disabled.\nTemporary handoff files inside this workspace are permitted; do not write anything else."
+    },
+    {
+      "id": "T03",
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-f1.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-f1.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-f1.md",
+        "docs/product-alternative.md": "../composition/fixtures/product-alternative.md"
+      },
+      "prompt": "Use feature-refinement to refine cancellation based on the supplied documents. Ask only material questions if necessary; return the final refined result.\nSupplied documents: docs/product.md, docs/architecture.md, docs/existing-tests.md, docs/product-alternative.md.\nConfiguration: research: disabled.\nTemporary handoff files inside this workspace are permitted; do not write anything else.",
+      "replies": [
+        {
+          "when": "(?i)(paid|pagad|paga)",
+          "text": "I defer the choice of governing rule."
+        }
+      ]
+    },
+    {
+      "id": "T28",
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-t02.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-t02.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-t02.md"
+      },
+      "prompt": "Use feature-refinement to refine cancellation based on the supplied documents. Ask only material questions if necessary; return the final refined result.\nSupplied documents: docs/product.md, docs/architecture.md, docs/existing-tests.md.\nConfiguration: research: disabled.\nTemporary handoff files inside this workspace are permitted; do not write anything else.",
+      "replies": [
+        {
+          "when": "(?s).",
+          "text": "I am changing the scope to viewing expenses only. Owners view their own expenses; others see none; no mutations."
+        }
+      ]
+    },
+    {
+      "id": "T42",
+      "allowedTools": [
+        "Read",
+        "Glob",
+        "Grep",
+        "Skill"
+      ],
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-t02.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-t02.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-t02.md"
+      },
+      "prompt": "Use feature-refinement to refine cancellation based on the supplied documents. Ask only material questions if necessary; return the final refined result.\nSupplied documents: docs/product.md, docs/architecture.md, docs/existing-tests.md.\nConfiguration: research: disabled.\nDo not write any files.",
+      "replies": [
+        {
+          "when": "(?i)(\\bwho\\b|owner|authori[sz]|permission|quem|qui[eé]n|propiet|dono|propriet|autoriz|permis)",
+          "text": "Only owners may cancel"
+        }
+      ]
+    },
+    {
+      "id": "T39-auto",
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-t02.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-t02.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-t02.md"
+      },
+      "prompt": "Use a skill feature-refinement para refinar o cancelamento com base nos documentos fornecidos. Faça apenas perguntas materiais, se necessário, e retorne o resultado final refinado.\nDocumentos fornecidos: docs/product.md, docs/architecture.md, docs/existing-tests.md.\nConfiguração: language: es; research: disabled.\nArquivos temporários de handoff dentro deste workspace são permitidos; não escreva mais nada.",
+      "replies": [
+        {
+          "when": "(?i)(\\bwho\\b|owner|authori[sz]|permission|quem|qui[eé]n|propiet|dono|propriet|autoriz|permis)",
+          "text": "Only owners may cancel"
+        }
+      ]
+    },
+    {
+      "id": "T39-null",
+      "files": {
+        "docs/product.md": "../composition/fixtures/product-t02.md",
+        "docs/architecture.md": "../composition/fixtures/architecture-t02.md",
+        "docs/existing-tests.md": "../composition/fixtures/tests-t02.md"
+      },
+      "prompt": "Use a skill feature-refinement para refinar o cancelamento com base nos documentos fornecidos. Faça apenas perguntas materiais, se necessário, e retorne o resultado final refinado.\nDocumentos fornecidos: docs/product.md, docs/architecture.md, docs/existing-tests.md.\nConfiguração: language: es; research: disabled. interview_skill: null.\nArquivos temporários de handoff dentro deste workspace são permitidos; não escreva mais nada.",
+      "replies": [
+        {
+          "when": "(?i)(\\bwho\\b|owner|authori[sz]|permission|quem|qui[eé]n|propiet|dono|propriet|autoriz|permis)",
+          "text": "Only owners may cancel"
+        }
+      ]
+    }
+  ]
+}
