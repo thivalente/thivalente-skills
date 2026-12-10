@@ -10,7 +10,7 @@ Copy the entire feature-refinement folder (including references and assets) into
 
 > Use feature-refinement to refine this requirement: [description]. Read the supplied product and architecture documents. Return the refined requirements in Markdown.
 
-The skill discovers relevant context and uses its own interview protocol when needed. No config file is mandatory.
+The skill discovers relevant context. When clarification is needed, it uses guided-discovery if installed; otherwise the agent clarifies naturally. No configuration file or other skill is required. Set interview_skill: null to disable interview skills.
 
 ## Configuration and precedence
 
@@ -41,7 +41,7 @@ Tell the agent: "Use feature-refinement with refinement-settings.yaml." The file
 
 ## Compose with other skills
 
-Set interview_skill to guided-discovery or another compatible skill. Install that skill separately or provide an explicit readable SKILL.md path. Feature refinement owns investigation and readiness; the delegate owns the interview. If the host cannot delegate an interactive interview, the main agent may apply the selected protocol directly. Parent scope, language and authorization prevail; investigated evidence is reused. If unavailable or unsuccessful, it reports the failure and continues with the internal protocol, preserving answers. Read-only requests also prohibit temporary handoff writes; in that case continuity relies on conversation state.
+Guided-discovery is optional and detected through the host's installed skills. If clarification is needed, it is used by default. Explicit interview_skill: null disables it; an explicit trusted skill name or readable reference may select another interviewer. Feature-refinement supplies the objective, scope, evidence, domain concerns, language and restrictions. The selected interviewer conducts its own discovery and interview, including its own question planning and state. Feature-refinement then consolidates the findings and assesses readiness. If the host loads skill instructions in the main session, follow them there; do not claim a separate interactive agent. If the default skill is absent, clarify naturally. If an explicit selection fails or the interview cannot proceed within user permissions, explain briefly and continue naturally, preserving verified answers. No temporary writes without permission.
 
 Set persistence_skill and destination to delegate storage of the final artifact, for example to a tracker or local documentation tool. A persistence delegate is optional and is not bundled. Example task settings:
 
