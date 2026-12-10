@@ -1,6 +1,6 @@
 # Output contract
 
-Return concise Markdown proportional to the requirement:
+Return concise Markdown proportional to the requirement. Combine applicable content for simple changes; omit empty or immaterial sections, redundant rule/criterion restatements and unnecessary tables. Cover:
 
 - Title/reference, context and objective.
 - Scope and exclusions.
