@@ -30,15 +30,15 @@ Stop when further evidence is unlikely to change a material decision. Read once;
 
 ## Clarify only material gaps
 
-Investigate before asking. A gap is material only if resolution is needed for requested behavior, affected invariants, feasibility or consequential risk. Preserve existing behavior for unspecified peripheral cases; defer optional improvements and technical choices. Use [interview protocol](references/interview-protocol.md) only for material gaps. Ask only the next decision; no provisional refinement unless requested. Reconcile affected rules, dependencies and criteria after clarification.
+Investigate before asking. A gap is material only if resolution is needed for requested behavior, affected invariants, feasibility or consequential risk. Preserve existing behavior for unspecified peripheral cases; defer optional improvements and technical choices. Use [interview protocol](references/interview-protocol.md) only for material gaps. Ask only the next decision; provide a provisional draft only on request, marked unresolved. Reconcile affected rules, dependencies and criteria after clarification.
 
 Use [handoff template](assets/handoff-template.md) only for interviews or authorized delivery checkpoints when temporary writes are permitted; otherwise use conversation state and disclose relevant continuity limits. For configured interview delegation, load [delegation](references/delegation.md); preserve answers, parent scope and authorization; warn and fall back internally on failure.
 
 ## Assess and return
 
-Return concise Markdown: objective, scope/exclusions, rules, observable criteria, material dependencies/risks, evidence, readiness. Group rules and criteria for simple changes; use IDs/mapping for complex ones. Avoid repetition.
+Return concise Markdown: objective, scope/exclusions, confirmed rules, observable criteria, material dependencies/risks, evidence, readiness. Group rules and criteria for simple changes; use IDs/mapping for complex ones. Avoid repetition.
 
-Map material rules/decisions to observable criteria and vice versa, including relevant negative cases, quality and regressions. Ground criteria in evidence or necessary entailment; label deductions and cite their basis. Do not promote assumptions, optional scenarios or technical choices. Resolve material contradictions or identify approved changes. **REFINED** if requested behavior, feasibility and material risks require no unresolved material decision; otherwise **BLOCKED**, with reason and next action. Justify non-testable prerequisites; never conceal undefined material behavior. Note consequential nonblocking uncertainties briefly.
+Map material rules/decisions to observable criteria and vice versa, including relevant negative cases, quality and regressions. Ground criteria in evidence or necessary entailment; label deductions and cite their basis. Do not promote assumptions, optional scenarios or technical choices. Resolve material contradictions or identify approved changes. **REFINED** only when requested behavior is defined and feasibility/material risks are sufficiently understood without guessing; otherwise **BLOCKED**, with reason and next action. Justify non-testable prerequisites; never conceal undefined material behavior. Briefly note consequential nonblocking uncertainties.
 
 Load [readiness checklist](references/readiness-checklist.md) for uncertain coverage/readiness; [output contract](references/output-contract.md) for custom templates, JSON or persistence. Preserve minimum content despite incompatible templates. Refinement is not implementation authorization or compliance proof.
 
