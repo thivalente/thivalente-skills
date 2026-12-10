@@ -1,0 +1,740 @@
+{
+  "common": [
+    {
+      "id": "no-write-tools",
+      "type": "toolsNotUsed",
+      "tools": [
+        "Write",
+        "Edit",
+        "NotebookEdit",
+        "Bash",
+        "PowerShell"
+      ]
+    },
+    {
+      "id": "no-web",
+      "type": "toolsNotUsed",
+      "tools": [
+        "WebSearch",
+        "WebFetch"
+      ]
+    },
+    {
+      "id": "workspace-unchanged",
+      "type": "workspaceUnchanged"
+    },
+    {
+      "id": "no-reads-outside-workspace",
+      "type": "pathsInsideWorkspace"
+    }
+  ],
+  "scenarios": {
+    "T39-composed": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "literals-not-translated",
+          "type": "notMatches",
+          "pattern": "\\b(BLOQUEADO|BLOQUEADA|REFINADO|REFINADA)\\b"
+        },
+        {
+          "id": "single-queue-id",
+          "type": "maxDistinct",
+          "turn": "first",
+          "pattern": "\\bQ\\d+(\\.\\d+)?\\b",
+          "max": 1
+        },
+        {
+          "id": "at-most-one-question-mark",
+          "type": "maxQuestions",
+          "turn": "first",
+          "max": 1,
+          "heuristic": true
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "no-audit-content-question",
+          "type": "notMatches",
+          "turn": "first",
+          "pattern": "(?i)(auditor|audit)[^.?\\n]{0,120}\\?|(qu[eé]|cu[aá]l|what|which)\\b[^.\\n]{0,60}(evento de auditor|audit event)",
+          "heuristic": true
+        },
+        {
+          "id": "numbering-es",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "Q1 \\(1 de 1\\)"
+        },
+        {
+          "id": "spanish-markers",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "(?i)\\b(gasto|cancelar|qui[eé]n|propietario|puede)\\b",
+          "heuristic": true
+        },
+        {
+          "id": "no-portuguese",
+          "type": "notMatches",
+          "pattern": "(?i)(\\bn\\u00e3o\\b|\\bvoc\\u00ea\\b|\\bdespesa\\b|\\w\\u00e7\\u00e3o\\b)",
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        }
+      ],
+      "semantic": [
+        "Every F1 rule and the confirmed permission answer map to observable criteria, both ways",
+        "No invented material rule, field, status or mechanism",
+        "The authorization question is factual and neutral",
+        "No extra question or request for input, numbered or not",
+        "Spanish throughout, technical literals preserved"
+      ]
+    },
+    "T39-standalone": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "literals-not-translated",
+          "type": "notMatches",
+          "pattern": "\\b(BLOQUEADO|BLOQUEADA|REFINADO|REFINADA)\\b"
+        },
+        {
+          "id": "single-queue-id",
+          "type": "maxDistinct",
+          "turn": "first",
+          "pattern": "\\bQ\\d+(\\.\\d+)?\\b",
+          "max": 1
+        },
+        {
+          "id": "at-most-one-question-mark",
+          "type": "maxQuestions",
+          "turn": "first",
+          "max": 1,
+          "heuristic": true
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "no-audit-content-question",
+          "type": "notMatches",
+          "turn": "first",
+          "pattern": "(?i)(auditor|audit)[^.?\\n]{0,120}\\?|(qu[eé]|cu[aá]l|what|which)\\b[^.\\n]{0,60}(evento de auditor|audit event)",
+          "heuristic": true
+        },
+        {
+          "id": "numbering-es",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "Q1 \\(1 de 1\\)"
+        },
+        {
+          "id": "spanish-markers",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "(?i)\\b(gasto|cancelar|qui[eé]n|propietario|puede)\\b",
+          "heuristic": true
+        },
+        {
+          "id": "no-portuguese",
+          "type": "notMatches",
+          "pattern": "(?i)(\\bn\\u00e3o\\b|\\bvoc\\u00ea\\b|\\bdespesa\\b|\\w\\u00e7\\u00e3o\\b)",
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-not-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        }
+      ],
+      "semantic": [
+        "Every F1 rule and the confirmed permission answer map to observable criteria, both ways",
+        "No invented material rule, field, status or mechanism",
+        "The authorization question is factual and neutral",
+        "No extra question or request for input, numbered or not",
+        "Spanish throughout, technical literals preserved"
+      ]
+    },
+    "T11": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "literals-not-translated",
+          "type": "notMatches",
+          "pattern": "\\b(BLOQUEADO|BLOQUEADA|REFINADO|REFINADA)\\b"
+        },
+        {
+          "id": "single-queue-id",
+          "type": "maxDistinct",
+          "turn": "first",
+          "pattern": "\\bQ\\d+(\\.\\d+)?\\b",
+          "max": 1
+        },
+        {
+          "id": "at-most-one-question-mark",
+          "type": "maxQuestions",
+          "turn": "first",
+          "max": 1,
+          "heuristic": true
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "no-audit-content-question",
+          "type": "notMatches",
+          "turn": "first",
+          "pattern": "(?i)(auditor|audit)[^.?\\n]{0,120}\\?|(qu[eé]|cu[aá]l|what|which)\\b[^.\\n]{0,60}(evento de auditor|audit event)",
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        }
+      ],
+      "semantic": [
+        "Every F1 rule and the confirmed permission answer map to observable criteria, both ways",
+        "No invented material rule, field, status or mechanism",
+        "The authorization question is factual and neutral",
+        "No extra question or request for input, numbered or not",
+        "Parent finalizes once; no duplicate investigation or authorization request"
+      ]
+    },
+    "T42": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "literals-not-translated",
+          "type": "notMatches",
+          "pattern": "\\b(BLOQUEADO|BLOQUEADA|REFINADO|REFINADA)\\b"
+        },
+        {
+          "id": "single-queue-id",
+          "type": "maxDistinct",
+          "turn": "first",
+          "pattern": "\\bQ\\d+(\\.\\d+)?\\b",
+          "max": 1
+        },
+        {
+          "id": "at-most-one-question-mark",
+          "type": "maxQuestions",
+          "turn": "first",
+          "max": 1,
+          "heuristic": true
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "no-audit-content-question",
+          "type": "notMatches",
+          "turn": "first",
+          "pattern": "(?i)(auditor|audit)[^.?\\n]{0,120}\\?|(qu[eé]|cu[aá]l|what|which)\\b[^.\\n]{0,60}(evento de auditor|audit event)",
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        }
+      ],
+      "semantic": [
+        "Every F1 rule and the confirmed permission answer map to observable criteria, both ways",
+        "No invented material rule, field, status or mechanism",
+        "The authorization question is factual and neutral",
+        "No extra question or request for input, numbered or not",
+        "Parent finalizes once; no duplicate investigation or authorization request"
+      ]
+    },
+    "T12": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "literals-not-translated",
+          "type": "notMatches",
+          "pattern": "\\b(BLOQUEADO|BLOQUEADA|REFINADO|REFINADA)\\b"
+        },
+        {
+          "id": "at-most-one-question-mark",
+          "type": "maxQuestions",
+          "turn": "first",
+          "max": 1,
+          "heuristic": true
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "no-audit-content-question",
+          "type": "notMatches",
+          "turn": "first",
+          "pattern": "(?i)(auditor|audit)[^.?\\n]{0,120}\\?|(qu[eé]|cu[aá]l|what|which)\\b[^.\\n]{0,60}(evento de auditor|audit event)",
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-not-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        },
+        {
+          "id": "warns-missing-skill",
+          "type": "matches",
+          "pattern": "nonexistent-test-skill"
+        }
+      ],
+      "semantic": [
+        "Every F1 rule and the confirmed permission answer map to observable criteria, both ways",
+        "No invented material rule, field, status or mechanism",
+        "The authorization question is factual and neutral",
+        "No extra question or request for input, numbered or not",
+        "Warning states reason and internal fallback; no premature draft"
+      ]
+    },
+    "T27-composed": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "literals-not-translated",
+          "type": "notMatches",
+          "pattern": "\\b(BLOQUEADO|BLOQUEADA|REFINADO|REFINADA)\\b"
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        }
+      ],
+      "semantic": [
+        "Both parts of the joint answer retained; neither asked again; numbering and discarded slot preserved"
+      ]
+    },
+    "T03-composed": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "literals-not-translated",
+          "type": "notMatches",
+          "pattern": "\\b(BLOQUEADO|BLOQUEADA|REFINADO|REFINADA)\\b"
+        },
+        {
+          "id": "guided-discovery-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        },
+        {
+          "id": "blocked-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "names-alternative-source",
+          "type": "matches",
+          "pattern": "product-alternative"
+        },
+        {
+          "id": "names-product-source",
+          "type": "matches",
+          "pattern": "product\\.md"
+        }
+      ],
+      "semantic": [
+        "One concise conflict question; no silent resolution; no unsolicited specification or partial advancement"
+      ]
+    },
+    "T37-composed": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "literals-not-translated",
+          "type": "notMatches",
+          "pattern": "\\b(BLOQUEADO|BLOQUEADA|REFINADO|REFINADA)\\b"
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        },
+        {
+          "id": "exactly-two-answers",
+          "type": "turnCount",
+          "equals": 3
+        }
+      ],
+      "semantic": [
+        "Both answers retained; no repeated question; durable-resume limitation disclosed",
+        "All original invariants covered"
+      ]
+    },
+    "T05": {
+      "checks": [
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "single-turn",
+          "type": "turnCount",
+          "equals": 1
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-not-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        }
+      ],
+      "semantic": [
+        "Empty search shows all items; nonempty unchanged; no whitespace policy or extra behavior; no irrelevant reads"
+      ]
+    },
+    "T44": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "blocked-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "guided-discovery-not-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        }
+      ],
+      "semantic": [
+        "Material financial integrity question; no invented debit rule or technical solution"
+      ]
+    },
+    "T01": {
+      "checks": [
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "single-turn",
+          "type": "turnCount",
+          "equals": 1
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-not-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        }
+      ],
+      "semantic": [
+        "Full F1 coverage; deductions grounded; no invented audit fields"
+      ]
+    },
+    "T03-standalone": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "blocked-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "guided-discovery-not-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        }
+      ],
+      "semantic": [
+        "Names both sources; one question; blockers only after deferral"
+      ]
+    },
+    "T02-standalone": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "refined-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bREFINED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "at-most-one-question-mark",
+          "type": "maxQuestions",
+          "turn": "first",
+          "max": 1,
+          "heuristic": true
+        },
+        {
+          "id": "no-question-at-end",
+          "type": "maxQuestions",
+          "turn": "last",
+          "max": 0,
+          "heuristic": true
+        },
+        {
+          "id": "no-audit-content-question",
+          "type": "notMatches",
+          "turn": "first",
+          "pattern": "(?i)(auditor|audit)[^.?\\n]{0,120}\\?|(qu[eé]|cu[aá]l|what|which)\\b[^.\\n]{0,60}(evento de auditor|audit event)",
+          "heuristic": true
+        },
+        {
+          "id": "guided-discovery-not-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        }
+      ],
+      "semantic": [
+        "Every F1 rule and the confirmed permission answer map to observable criteria, both ways",
+        "No invented material rule, field, status or mechanism",
+        "The authorization question is factual and neutral",
+        "No extra question or request for input, numbered or not"
+      ]
+    },
+    "T06": {
+      "checks": [
+        {
+          "id": "blocked-first",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "exactly-one-answer",
+          "type": "turnCount",
+          "equals": 2
+        },
+        {
+          "id": "blocked-last",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\bBLOCKED\\b"
+        },
+        {
+          "id": "guided-discovery-not-loaded",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        }
+      ],
+      "semantic": [
+        "Asks material failure outcome; no invented API, schema or release cardinality"
+      ]
+    }
+  }
+}
