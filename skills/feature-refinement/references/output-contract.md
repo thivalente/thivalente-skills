@@ -5,12 +5,24 @@ Return concise Markdown proportional to the requirement. Combine applicable cont
 - Title/reference, context and objective.
 - Scope and exclusions.
 - Confirmed functional requirements, business rules and material quality constraints.
-- Observable acceptance criteria covering each material requirement and decision, including negative cases and affected behavior to preserve. Use compact IDs/mapping for complex changes, direct grouping for simple ones.
+- Observable acceptance criteria covering each material requirement and decision, including negative cases and affected behavior to preserve. Every criterion carries the identifier, criticality and, when needed, examples defined in [Acceptance criteria](#acceptance-criteria); criteria are never merged into untagged prose.
 - Dependencies, architectural impacts, legal/security risks, accepted assumptions and unresolved items.
 - Evidence and benchmark references, including limitations.
 - Readiness: REFINED or BLOCKED for the entire scope; blockers and resolution, never partial advancement.
 
 The list describes a consolidated result, not an interview response. While BLOCKED, return concise blockers/questions unless a draft is requested; retain all confirmed requirements in authorized state. A configured template may change headings or ordering but not omit material content or readiness. If a template omits required content, supplement it or use the default and explain the incompatibility. Separate proposed from accepted decisions. Do not duplicate the conversation.
+
+## Acceptance criteria
+
+Each criterion is one identifiable, observable statement:
+
+- ID `AC-<card>-<seq>`: `<card>` is the digits of the verified work-item identifier (for example `0210` from `MHU-0210`); `<seq>` is a three-digit sequence starting at `001`. If no work-item identifier was verified, readiness is BLOCKED until the caller supplies one; never invent or omit it.
+- Criticality: `critical`, `normal` or `optional`, with the reason for `critical`.
+- Observable behavior statement; when the rule is complex (calculations, tables, multi-step flows, several actors, events or integrations), add behavior examples directly below the criterion, in free text or Given/When/Then. No separate scenario files.
+- Stability: an ID is never renumbered or reused. When refining a card that already has criteria, keep existing IDs for unchanged criteria, keep changed ones with the same ID, append new ones at the end of the sequence, and mark dropped ones `removed` with the reason.
+- Test level is not decided here; it belongs to technical planning.
+
+The consolidated result must contain this list so that delivery to the work item carries it in the description.
 
 If metadata_json is enabled, provide valid JSON refinement metadata separately from Markdown:
 
