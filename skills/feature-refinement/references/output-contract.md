@@ -16,7 +16,7 @@ The list describes a consolidated result, not an interview response. While BLOCK
 
 Each criterion is one identifiable, observable statement:
 
-- ID `AC-<card>-<seq>`: `<card>` is the digits of the verified work-item identifier (for example `0210` from `MHU-0210`); `<seq>` is a three-digit sequence starting at `001`. If no work-item identifier was verified, readiness is BLOCKED until the caller supplies one; never invent or omit it.
+- ID `AC-<card>-<seq>`: `<card>` is the digits of the work-item identifier, resolved and verified through `work_items` when configured, otherwise supplied by the caller (for example `0210` from `MHU-0210`); `<seq>` is a three-digit sequence starting at `001`. If no identifier is available, readiness is BLOCKED until the caller supplies one; never invent or omit it.
 - Criticality: `critical`, `normal` or `optional`, with the reason for `critical`.
 - Observable behavior statement; when the rule is complex (calculations, tables, multi-step flows, several actors, events or integrations), add behavior examples directly below the criterion, in free text or Given/When/Then. No separate scenario files.
 - Stability: an ID is never renumbered or reused. When refining a card that already has criteria, keep existing IDs for unchanged criteria, keep changed ones with the same ID, append new ones at the end of the sequence, and mark dropped ones `removed` with the reason.
