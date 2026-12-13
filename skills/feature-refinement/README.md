@@ -52,10 +52,10 @@ Without being told any path, the skill reads `.agents/skills/feature-refinement.
 }
 
 // .agents/skills/feature-refinement.json
-{ "delivery": "work_item_description", "approval": "manual" }
+{ "delivery": "work_item_description", "approval_authorization": { "granted_by": "project-owner", "scope": { "work_items": "^TASK-.*$", "operations": ["update_description"] } } }
 ```
 
-With `work_items` configured (for example `id_pattern: "^MHU-\\d{4}$"` on GitHub issues), invoke with just the identifier, such as `/feature-refinement MHU-0210`. The skill resolves exactly one matching card, never picks among ambiguous matches, and, after approval under the configured `manual`, `automatic` or `risk-based` policy, replaces the card description with the refined requirement, keeping relevant links, images and references; the provider's edit history keeps the previous version. Session temporary files, including the interviewer's, are deleted only after the update is verified. See [work items](references/work-items.md).
+With `work_items` configured (for example `id_pattern: "^MHU-\\d{4}$"` on GitHub issues), invoke with just the identifier, such as `/feature-refinement MHU-0210`. The skill resolves exactly one matching card, never picks among ambiguous matches, and, after REFINED under the bounded description-update authorization, without routine document approval, replaces the card description with the refined requirement, keeping relevant links, images and references; the provider's edit history keeps the previous version. Session temporary files, including the interviewer's, are deleted only after the update is verified. See [work items](references/work-items.md).
 
 ## Compose with other skills
 

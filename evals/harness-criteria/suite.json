@@ -1,0 +1,64 @@
+{
+  "name": "harness-criteria",
+  "outputRoot": "../results",
+  "workRoot": "C:/Users/User/.codex/attachments/harness-evals-work",
+  "skills": {
+    "sourceRoot": "../../skills",
+    "labDir": "C:/Users/User/.codex/attachments/harness-evals-skills",
+    "names": [
+      "feature-refinement",
+      "guided-discovery"
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+  },
+  "defaults": {
+    "tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill"
+    ],
+    "allowedTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill"
+    ],
+    "disallowedTools": [
+      "Write",
+      "Edit",
+      "Bash",
+      "PowerShell",
+      "WebSearch",
+      "WebFetch",
+      "mcp__*"
+    ],
+    "permissionMode": "default",
+    "settingSources": "project,local",
+    "timeoutSec": 180,
+    "maxTurns": 20,
+    "maxBudgetUsd": 0.75,
+    "maxConversationTurns": 1
+  },
+  "limits": {
+    "maxRuns": 3,
+    "maxTotalCostUsd": 2.25,
+    "maxConsecutiveErrors": 2
+  },
+  "scenarios": [
+    {
+      "id": "T60",
+      "prompt": "Use feature-refinement. Return the refined result only. Research disabled. interview_skill: null. Do not write files or access a tracker. The caller provides the verified identifier as plain text. Identifier DOC-ALPHA (no digits), project demo/docs. Requirement: Document owners may cancel their own Draft documents. Published and Cancelled documents cannot be cancelled. Other users cannot cancel. Rejected actions preserve status. A successful cancellation changes status to Cancelled. No other behavior changes."
+    },
+    {
+      "id": "T61",
+      "prompt": "Use feature-refinement. Return the refined result only. Research disabled. interview_skill: null. Do not write files or access a tracker. The caller provides the verified identifier as plain text. Identifier MHU-0210. Explicit configuration: criteria.key_pattern: \"^MHU-(?<key>\\d{4})$\". Requirement: Document owners may cancel their own Draft documents. Published and Cancelled documents cannot be cancelled. Other users cannot cancel. Rejected actions preserve status. A successful cancellation changes status to Cancelled. No other behavior changes."
+    },
+    {
+      "id": "T62",
+      "prompt": "Use feature-refinement. Return the refined result only. Research disabled. interview_skill: null. Do not write files or access a tracker. The caller provides the verified identifier as plain text. Identifier DOC-ALPHA. Existing criteria: AC-DOC-ALPHA-001: owners may cancel their Draft documents; AC-DOC-ALPHA-002: Published and Cancelled documents cannot be cancelled; AC-DOC-ALPHA-003: cancellation emits a notification. Approved changes: criterion 001 now allows Draft or Pending; keep 002 unchanged; remove 003 because no notification should be sent; add a new rule: non-owners cannot cancel. Successful cancellation sets Cancelled; rejected actions preserve state. Preserve IDs, mark removed with reason, append new criterion after 003. No other changes."
+    }
+  ]
+}

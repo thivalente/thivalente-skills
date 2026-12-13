@@ -16,10 +16,11 @@ The list describes a consolidated result, not an interview response. While BLOCK
 
 Each criterion is one identifiable, observable statement:
 
-- ID `AC-<card>-<seq>`: `<card>` is the digits of the work-item identifier, resolved and verified through `work_items` when configured, otherwise supplied by the caller (for example `0210` from `MHU-0210`); `<seq>` is a three-digit sequence starting at `001`. If no identifier is available, readiness is BLOCKED until the caller supplies one; never invent or omit it.
+- ID `AC-<key>-<seq>`: default key is the complete verified work-item identifier encoded with UTF-8 percent encoding, without dropping letters or digits. A project may configure `criteria.key_pattern`, an anchored regex with a named `key` group, to preserve its existing local IDs. `<seq>` has at least three digits starting at `001`. Canonical identity includes provider, repository/project and exact item plus local criterion ID; identical local IDs across projects do not collide. If the item identifier is absent, return BLOCKED; do not invent it. A subtask references parent criterion IDs and their canonical origin, never renumbers shared criteria.
 - Criticality: `critical`, `normal` or `optional`, with the reason for `critical`.
 - Observable behavior statement; when the rule is complex (calculations, tables, multi-step flows, several actors, events or integrations), add behavior examples directly below the criterion, in free text or Given/When/Then. No separate scenario files.
 - Stability: an ID is never renumbered or reused. When refining a card that already has criteria, keep existing IDs for unchanged criteria, keep changed ones with the same ID, append new ones at the end of the sequence, and mark dropped ones `removed` with the reason.
+- A removed criterion is a tombstone, never active coverage. If a change retires a behavior and requires its opposite (for example, send no notification), add an active observable criterion for that negative obligation with the next unused ID. Do not map a current rule only to a removed ID, even if the caller limits unrelated changes.
 - Test level is not decided here; it belongs to technical planning.
 
 The consolidated result must contain this list so that delivery to the work item carries it in the description.
