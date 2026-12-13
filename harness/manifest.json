@@ -1,12 +1,12 @@
 {
   "source_repository": "thivalente/Harness",
-  "source_revision": "1de850c3749a51c58d83d8336cf169b02e292e90",
+  "source_revision": "cb6c1adb57967c06092d75b6505410f5e165ed90",
   "generated": true,
   "files": {
-    "norms/EXECUTION.md": "0d2ef6e9b64e3be2be609e9ff1630fcd0628993c0a553fa09d41337728a6bba5",
+    "norms/EXECUTION.md": "be25ed8ec8a1f3b24e2d512ae0a730ecd8af52f1a43416ab51293876b16f3675",
     "norms/ACCEPTANCE-CRITERIA.md": "7c4827153e2b625248c2ff9fda1d42485fc827fe03a60f8a6536ee69fe8e71c6",
-    "norms/VISUAL-APPROVAL.md": "fe78a368bbe56f6d9f23af8d8924f06d34afff73c084f562fefa8a5f3bc4d715",
-    "runtime.mjs": "ba799aa6d33791f41b51ee00771e80a1bd3e9c03f30b7024ec406b6ed6a41c3a",
+    "norms/VISUAL-APPROVAL.md": "50e65d7befaf173850ecd27af92a96a6d3014f3cfbe83b79f6e3923e6d73c22d",
+    "runtime.mjs": "aae347437fba8550e234c392bafbc1047694298f19442aba66f92a9d63f3362a",
     "skills/feature-refinement/assets/handoff-template.md": "2e31a5ee26193da9ae91cefe1023879e0fdde7b2dc159259ba3876eb7479bbe4",
     "skills/feature-refinement/README.md": "3e253a52ac1ec34c3c078f5a6a407a658b1ac532f2d909377becfee4cb196944",
     "skills/feature-refinement/references/architecture-impact.md": "3a1c82e78f4c069fabb834801dcfa75f9a3b1d1c03a8061eadeacc23485d0431",

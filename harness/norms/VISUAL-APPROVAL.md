@@ -81,7 +81,7 @@ O agente pode usar servidor local, navegador e automação de teste de interface
 
 Aplicar o contrato único de `EXECUTION.md` para identidade, checkpoint, descoberta e evidências. Branch de card simples é a mesma em Analysis e desenvolvimento. Publicar branch e handoff compacto em checkpoints e ao encerrar sessão, sem PR em Analysis. Worktree e servidor são descartáveis.
 
-O marcador `harness:visual-approved` identifica projeto/item/unidade, papel da branch, commit/base aprovados, revisão e snapshot dos requisitos/critérios, referência da decisão humana, data, comando/rota, escopo e evidências. O checkpoint publicado registra fase visual aprovada e gates diferidos; não marca frontend definitivo concluído.
+O marcador `harness:visual-approved` identifica projeto/item/unidade, papel da branch, commit/base aprovados, revisão e snapshot dos requisitos/critérios, referência da decisão humana, data, comando/rota, escopo e evidências. O checkpoint usa os campos obrigatórios e a conferência de referências definidos em EXECUTION (`decision`, commit/base, requirements, scope e gates), inclusive após mudar de fase. Campo approved isolado nunca é suficiente. O checkpoint publicado registra fase visual aprovada e gates diferidos; não marca frontend definitivo concluído.
 
 Na entrada, buscar branch e registros do card antes de criar trabalho. Validar item, papel da branch, commit existente e ancestralidade, requisitos e checkpoints. Sem marcador, uma branch pode representar trabalho interrompido; nunca inferir aprovação ou conclusão por arquivo. Múltiplas branches de subtasks não são ambiguidade da branch visual. Referência ausente/inconsistente exige reconciliação sem apagar, reconstruir ou pular etapas automaticamente.
 
