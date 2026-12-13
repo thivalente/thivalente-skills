@@ -171,6 +171,60 @@ export function verifyPublication(root, manifest) {
   return { valid: true, paths: staged, delivery_paths: accumulated, base, tree, head: delivery.head_commit, work_item: manifest.work_item };
 }
 
+const owners = {
+  project: 'workflow-stage-0-project',
+  spec: 'workflow-stage-1-spec',
+  frontend: 'workflow-stage-2-frontend',
+  backend: 'workflow-stage-3-backend',
+  e2e: 'workflow-stage-4-e2e',
+  final_checkpoints: 'workflow-stage-5-final-gates',
+  manual: 'workflow-stage-6-manual-test-tracks',
+  publish: 'workflow-stage-7-publish',
+  refinement: 'feature-refinement',
+};
+
+function statusKey(status, values) {
+  return Object.entries(values ?? {}).find(([, name]) => name === status)?.[0] ?? null;
+}
+
+function hasAcceptanceCriteria(body) {
+  return /AC-(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+-\d{3}\b/.test(body);
+}
+
+export function routeDevelop(entry, options = {}) {
+  if (!entry?.item?.id) throw new Error('Identidade do card obrigatória.');
+  const body = String(options.body ?? '');
+  const kind = statusKey(entry.status, options.status_values);
+  const refined = /\bREFINED\b/.test(body);
+  const blocked = /\bBLOCKED\b/.test(body) && !refined;
+  const visualNa = entry.visual?.status === 'not_applicable' || /sem impacto visual/i.test(body);
+  const selected = entry.selected === true || kind === 'todo' || kind === 'in_progress';
+  const route = (activity, invoke, wait_for, auto_continue) => ({ activity, invoke, wait_for, auto_continue });
+
+  if (entry.action === 'reconcile_publication')
+    return route('reconcile_publication', owners.publish, null, true);
+  if (entry.role === 'aggregate')
+    return route(entry.next, owners[entry.next] ?? null, null, true);
+  if (kind === 'done')
+    return route('done', null, null, false);
+  if (blocked || !refined || !hasAcceptanceCriteria(body))
+    return route('refinement', owners.refinement, blocked ? 'human_if_material_gap' : null, true);
+  if (entry.action === 'resume') {
+    if (entry.phase === 'analysis')
+      return route('frontend_analysis', owners.frontend, null, true);
+    if (entry.phase === 'ready')
+      return selected ? route('development', owners.spec, null, true) : route('wait_selection', null, 'human_selection', false);
+    return route(entry.next, owners[entry.next] ?? null, null, true);
+  }
+  if (visualNa)
+    return selected ? route('development', owners.project, null, true) : route('wait_selection', null, 'human_selection', false);
+  if (kind === 'ready' && !selected)
+    return route('wait_selection', null, 'human_selection', false);
+  if (selected && (entry.visual?.status === 'approved' || visualNa) && !entry.requires_readiness_verification)
+    return route('development', owners.project, null, true);
+  return route('frontend_analysis', owners.project, null, true);
+}
+
 export function bootstrap(projectFile) {
   const project = readJson(projectFile);
   const config = project.harness;
@@ -181,6 +235,11 @@ export function bootstrap(projectFile) {
   const selectedSkill = config.refinement_skill?.startsWith('~/') ? expandHome(config.refinement_skill) : resolve(dirname(projectFile), '..', config.refinement_skill ?? '');
   if (selectedSkill !== resolve(root, 'skills/feature-refinement/SKILL.md'))
     throw new Error('A skill selecionada não pertence à instalação canônica.');
+  if (config.develop_skill) {
+    const selectedDevelop = config.develop_skill.startsWith('~/') ? expandHome(config.develop_skill) : resolve(dirname(projectFile), '..', config.develop_skill);
+    if (selectedDevelop !== resolve(root, 'skills/develop/SKILL.md'))
+      throw new Error('A skill develop selecionada não pertence à instalação canônica.');
+  }
   return { ...verifyInstallation(root, config.source_revision), installation: root, norms: resolve(root, 'norms') };
 }
 
@@ -194,7 +253,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else if (action === 'requirements') result = requirementsRevision(readFileSync(resolve(path), 'utf8'));
     else if (action === 'identity') result = criterionIdentity(readJson(resolve(path)), Number(extra));
     else if (action === 'scope') result = verifyPublication(resolve(path), readJson(resolve(extra)));
-    else throw new Error('Use aggregate pai.json integracoes.json | bootstrap projeto.json | state checkpoint.json | requirements corpo.md | identity item.json sequência | scope repo escopo.json.');
+    else if (action === 'route') result = routeDevelop(readJson(resolve(path)), extra ? readJson(resolve(extra)) : {});
+    else throw new Error('Use aggregate pai.json integracoes.json | bootstrap projeto.json | state checkpoint.json | requirements corpo.md | identity item.json sequência | scope repo escopo.json | route entrada.json opcoes.json.');
     console.log(JSON.stringify(result));
   } catch (error) {
     console.error(error.message);

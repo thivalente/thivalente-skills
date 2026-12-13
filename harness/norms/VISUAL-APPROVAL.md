@@ -28,7 +28,7 @@ Card sem impacto visual não exige frontend mockado, aprovação visual nem bran
 
 ## 3. Fluxo em Analysis (card com impacto visual)
 
-1. Executar o refinamento e consolidar requisitos, critérios de aceite com ID estável `AC-<chave>-<seq>` e exemplos de comportamento no corpo do card (`ACCEPTANCE-CRITERIA.md`).
+1. Executar o refinamento e consolidar requisitos, critérios de aceite com ID estável `AC-<chave>-<seq>` e exemplos de comportamento no corpo do card (`ACCEPTANCE-CRITERIA.md`). A skill `develop` encadeia este passo e o frontend mockado a partir de `/develop <CARD>`, sem comando intermediário.
 2. Identificar o impacto visual.
 3. Criar a branch do card a partir da branch de integração atualizada, em worktree quando aplicável (seção 7).
 4. Desenvolver o frontend mockado conforme a seção 4, aplicando o processo de frontend com mocks que o projeto já possui.

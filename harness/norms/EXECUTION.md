@@ -58,7 +58,7 @@ O checkpoint agregado é publicado como `state` no registro estruturado do próp
 
 ### Entrada e recuperação
 
-1. Resolver univocamente card e unidade; carregar configuração e pacote normativo verificado.
+1. Resolver univocamente card e unidade; carregar configuração e pacote normativo verificado. No chat, a entrada única de preparação e retomada é `/develop <CARD>` (skill `develop` do pacote); ela não substitui os owners das etapas.
 2. Buscar branches remotas e registros estruturados do card; validar correspondência de item/unidade, branch e commit. Branch de subtask não é ambiguidade de branch do pai: o registro identifica seu papel.
 3. Recuperar a mesma branch publicada e seu checkpoint/handoff/evidências. Após limpeza de publicação, usar somente o `evidence_commit` completo previamente registrado no card, conferir ancestralidade à branch e carregar o checkpoint daquele commit. Checkpoint histórico de publicação retoma como reconciliação: consultar PR/status/commit atuais antes de repetir commit/push/criação/movimento. Checkpoint presente porém inválido não permite desviar para uma cópia antiga. Worktree não é durável. Não criar nova branch antes dessa descoberta.
 4. Validar campos, ordem, fase, checkpoints e referências ao código; reconciliar efeitos externos e processos ativos. Estado ausente não autoriza inferir etapa pelo nome de arquivo. Recuperar somente por registro explícito consistente; ambiguidade material bloqueia, sem apagar ou reiniciar trabalho.
