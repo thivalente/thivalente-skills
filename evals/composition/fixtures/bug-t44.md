@@ -1,0 +1,1 @@
+Bug: retrying a failed transfer crashes. Expected: retry works. The first attempt may have debited the account before failing; whether retry should debit again or reconcile the earlier debit is unspecified.

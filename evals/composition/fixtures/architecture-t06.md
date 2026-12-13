@@ -1,0 +1,1 @@
+Expense service owns status and audit events. Existing authorization checks are available. A reservation integration is available; Reservation service owns reservations and release can fail independently. Status and audit must remain consistent.

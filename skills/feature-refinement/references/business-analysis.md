@@ -1,0 +1,15 @@
+# Business analysis
+
+Assess only aspects relevant to the requested change; preserve peripheral behavior. Keep material findings.
+
+- Objective, user value, actors, roles, triggering events, existing pain and desired observable outcome.
+- Scope and exclusions; distinguish new behavior, existing behavior to preserve and unrelated improvements.
+- Main, alternate, empty, failure and recovery journeys; state transitions and permitted operations.
+- Business invariants, required/optional data, defaults, limits, validation, permissions, ownership, timing, calculations and side effects.
+- Observable interaction or API behavior where meaningful: input, outcome, errors, retries, duplicate requests and concurrency where relevant. Do not design final HTTP schemas or technical contracts.
+- Dependencies, affected users, compatibility and operational impacts; identify scope boundaries, not separate work items.
+- For bugs, distinguish observed behavior from expected behavior, reproduction conditions and evidence; do not invent root cause.
+
+Use compact state or validation matrices only where they clarify complex rules. Acceptance criteria must describe a condition, action and observable result, including material negative cases. Ground criteria in evidence or labeled necessary invariants; do not prescribe unspecified outcomes or treat proposals as approved.
+
+Identify material quality constraints and existing behavior at risk of regression; express both as observable acceptance conditions when applicable. Do not invent numeric targets or require an exhaustive regression inventory for trivial changes.

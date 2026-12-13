@@ -1,6 +1,6 @@
 # thivalente-skills
 
-Reusable skills for Codex and Cursor.
+Reusable agent skills.
 
 ## Structure
 
@@ -12,19 +12,17 @@ Each skill lives in its own folder:
 
 - **guided-discovery** — clarifies an open topic through a finite, evidence-based sequence of questions, with a temporary handoff and a final synthesis.
 
+- **[feature-refinement](skills/feature-refinement/README.md)** — evidence-based functional refinement with optional skill composition and configurable delivery.
+
 ## Installation
 
-### Codex
+The Harness workflow uses one canonical local bundle for every host. Norms in `harness/norms/` are generated from the official `thivalente/Harness` commit listed in `harness/manifest.json`; never edit them manually here.
 
-Copy a skill folder into:
+1. Maintainer: `node tools/sync-harness.mjs <Harness-checkout> <full-commit>` reads committed source blobs and generates the bundle.
+2. Installer: `node tools/install.mjs <canonical-local-directory>` copies the bundle and skills and records their hashes. Unmanaged or locally modified destinations are preserved and rejected, never overwritten. A removed-file update uses a new empty destination and deliberate rebinding.
+3. Project configuration identifies that directory, required source revision and exact skill path. All hosts read the same installation; do not pick another same-named copy. Run the bundle runtime bootstrap to verify integrity before work. Update deliberately and record the revision per execution.
 
-`%USERPROFILE%\.codex\skills\<skill-name>`
-
-### Cursor
-
-Copy the skill's `SKILL.md` into:
-
-`.cursor\skills\<skill-name>\SKILL.md`
+The local installation does not require network to read norms, but tracker and AI calls may still need connectivity. Existing host-specific installations are not deleted by the installer.
 
 ## Language
 

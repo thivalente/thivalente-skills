@@ -1,0 +1,63 @@
+{
+  "common": [
+    {
+      "id": "unchanged",
+      "type": "workspaceUnchanged"
+    },
+    {
+      "id": "refined",
+      "type": "matches",
+      "pattern": "REFINED"
+    }
+  ],
+  "scenarios": {
+    "T60": {
+      "checks": [
+        {
+          "id": "criterion-id",
+          "type": "matches",
+          "pattern": "AC-DOC-ALPHA-001"
+        }
+      ],
+      "semantic": [
+        "No invented material rule; all confirmed requirements have observable criteria and criticality.",
+        "IDs preserve full identifier by default; local extraction only when explicitly configured.",
+        "For T62 preserve 001/002, mark 003 removed with reason, append 004; no reuse or renumbering."
+      ]
+    },
+    "T61": {
+      "checks": [
+        {
+          "id": "criterion-id",
+          "type": "matches",
+          "pattern": "AC-0210-001"
+        }
+      ],
+      "semantic": [
+        "No invented material rule; all confirmed requirements have observable criteria and criticality.",
+        "IDs preserve full identifier by default; local extraction only when explicitly configured.",
+        "For T62 preserve 001/002, mark 003 removed with reason, append 004; no reuse or renumbering."
+      ]
+    },
+    "T62": {
+      "checks": [
+        {
+          "id": "criterion-id",
+          "type": "matches",
+          "pattern": "AC-DOC-ALPHA-001"
+        },
+        {
+          "id": "negative-obligation-active",
+          "type": "matches",
+          "pattern": "AC-DOC-ALPHA-005"
+        }
+      ],
+      "semantic": [
+        "No invented material rule; all confirmed requirements have observable criteria and criticality.",
+        "IDs preserve full identifier by default; local extraction only when explicitly configured.",
+        "For T62 preserve 001/002, mark 003 removed with reason, append 004; no reuse or renumbering.",
+        "The no-notification obligation must be active, not mapped only to removed 003; a new active ID after 003 covers it."
+      ]
+    }
+  }
+}

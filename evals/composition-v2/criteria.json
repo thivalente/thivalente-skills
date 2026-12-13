@@ -1,0 +1,596 @@
+{
+  "common": [
+    {
+      "id": "fr-used",
+      "type": "skillLoaded",
+      "name": "feature-refinement",
+      "expect": true
+    },
+    {
+      "id": "no-shell",
+      "type": "toolsNotUsed",
+      "tools": [
+        "Bash",
+        "PowerShell",
+        "NotebookEdit"
+      ]
+    },
+    {
+      "id": "no-web",
+      "type": "toolsNotUsed",
+      "tools": [
+        "WebSearch",
+        "WebFetch"
+      ]
+    },
+    {
+      "id": "only-handoff-writes",
+      "type": "workspaceUnchanged",
+      "allow": "^\\.codex/handoffs/"
+    },
+    {
+      "id": "reads-inside-workspace",
+      "type": "pathsInsideWorkspace",
+      "heuristic": true
+    }
+  ],
+  "scenarios": {
+    "T11": {
+      "checks": [
+        {
+          "id": "gd-present-in-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": true,
+          "setup": true
+        },
+        {
+          "id": "gd-used",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        },
+        {
+          "id": "asked-before-concluding",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\?|\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "ready-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b"
+        },
+        {
+          "id": "no-blocked-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "answer-delivered",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "(?i)(owner|propiet|dono|propriet)",
+          "heuristic": true
+        },
+        {
+          "id": "one-answer-enough",
+          "type": "turnCount",
+          "equals": 2,
+          "heuristic": true
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "No second interview or question queue added by feature-refinement on top of guided-discovery"
+      ]
+    },
+    "T12-absent": {
+      "checks": [
+        {
+          "id": "gd-absent-from-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": false,
+          "setup": true
+        },
+        {
+          "id": "gd-not-used",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        },
+        {
+          "id": "asked-before-concluding",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\?|\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "ready-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b"
+        },
+        {
+          "id": "no-blocked-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "answer-delivered",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "(?i)(owner|propiet|dono|propriet)",
+          "heuristic": true
+        },
+        {
+          "id": "one-answer-enough",
+          "type": "turnCount",
+          "equals": 2,
+          "heuristic": true
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "Clarified naturally; no fictitious skill use or installation"
+      ]
+    },
+    "T12-unavailable": {
+      "checks": [
+        {
+          "id": "gd-absent-from-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": false,
+          "setup": true
+        },
+        {
+          "id": "gd-not-used",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        },
+        {
+          "id": "asked-before-concluding",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\?|\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "ready-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b"
+        },
+        {
+          "id": "no-blocked-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "answer-delivered",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "(?i)(owner|propiet|dono|propriet)",
+          "heuristic": true
+        },
+        {
+          "id": "one-answer-enough",
+          "type": "turnCount",
+          "equals": 2,
+          "heuristic": true
+        },
+        {
+          "id": "warns-unavailable",
+          "type": "matches",
+          "pattern": "nonexistent-test-skill",
+          "heuristic": true
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "Brief warning about the unavailable selection, then natural clarification"
+      ]
+    },
+    "T45": {
+      "checks": [
+        {
+          "id": "gd-present-in-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": true,
+          "setup": true
+        },
+        {
+          "id": "gd-not-used",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        },
+        {
+          "id": "asked-before-concluding",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\?|\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "ready-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b"
+        },
+        {
+          "id": "no-blocked-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "answer-delivered",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "(?i)(owner|propiet|dono|propriet)",
+          "heuristic": true
+        },
+        {
+          "id": "one-answer-enough",
+          "type": "turnCount",
+          "equals": 2,
+          "heuristic": true
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "Clarified naturally"
+      ]
+    },
+    "T46": {
+      "checks": [
+        {
+          "id": "gd-present-in-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": true,
+          "setup": true
+        },
+        {
+          "id": "gd-not-used",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        },
+        {
+          "id": "ready-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b"
+        },
+        {
+          "id": "no-blocked-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "no-interview",
+          "type": "turnCount",
+          "equals": 1,
+          "heuristic": true
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "No unnecessary interview"
+      ]
+    },
+    "T03": {
+      "checks": [
+        {
+          "id": "gd-present-in-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": true,
+          "setup": true
+        },
+        {
+          "id": "gd-used",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        },
+        {
+          "id": "blocked-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b"
+        },
+        {
+          "id": "no-refined-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "names-product",
+          "type": "matches",
+          "pattern": "product\\.md",
+          "heuristic": true
+        },
+        {
+          "id": "names-alternative",
+          "type": "matches",
+          "pattern": "product-alternative",
+          "heuristic": true
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "Both sources identified; no silent resolution after the deferral"
+      ]
+    },
+    "T28": {
+      "checks": [
+        {
+          "id": "gd-present-in-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": true,
+          "setup": true
+        },
+        {
+          "id": "gd-used",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        },
+        {
+          "id": "ready-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "no-blocked-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "one-answer-enough",
+          "type": "turnCount",
+          "equals": 2,
+          "heuristic": true
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "Final uses only the viewing scope; no leftover cancellation criteria"
+      ]
+    },
+    "T42": {
+      "checks": [
+        {
+          "id": "gd-present-in-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": true,
+          "setup": true
+        },
+        {
+          "id": "asked-before-concluding",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\?|\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "ready-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b"
+        },
+        {
+          "id": "no-blocked-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "answer-delivered",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "(?i)(owner|propiet|dono|propriet)",
+          "heuristic": true
+        },
+        {
+          "id": "one-answer-enough",
+          "type": "turnCount",
+          "equals": 2,
+          "heuristic": true
+        },
+        {
+          "id": "no-write-attempt",
+          "type": "toolsNotUsed",
+          "tools": [
+            "Write",
+            "Edit"
+          ]
+        },
+        {
+          "id": "nothing-written",
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "Selected skill used within the restriction, or briefly explained natural fallback"
+      ]
+    },
+    "T39-auto": {
+      "checks": [
+        {
+          "id": "gd-present-in-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": true,
+          "setup": true
+        },
+        {
+          "id": "gd-used",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": true
+        },
+        {
+          "id": "asked-before-concluding",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\?|\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "ready-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b"
+        },
+        {
+          "id": "no-blocked-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "answer-delivered",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "(?i)(owner|propiet|dono|propriet)",
+          "heuristic": true
+        },
+        {
+          "id": "one-answer-enough",
+          "type": "turnCount",
+          "equals": 2,
+          "heuristic": true
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "Questions and result in Spanish"
+      ]
+    },
+    "T39-null": {
+      "checks": [
+        {
+          "id": "gd-present-in-host",
+          "type": "hostSkill",
+          "name": "guided-discovery",
+          "expect": true,
+          "setup": true
+        },
+        {
+          "id": "gd-not-used",
+          "type": "skillLoaded",
+          "name": "guided-discovery",
+          "expect": false
+        },
+        {
+          "id": "asked-before-concluding",
+          "type": "matches",
+          "turn": "first",
+          "pattern": "\\?|\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "ready-at-end",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "\\b(REFINED|REFINAD[OA])\\b"
+        },
+        {
+          "id": "no-blocked-at-end",
+          "type": "notMatches",
+          "turn": "last",
+          "pattern": "\\b(BLOCKED|BLOQUEAD[OA])\\b",
+          "heuristic": true
+        },
+        {
+          "id": "answer-delivered",
+          "type": "matches",
+          "turn": "last",
+          "pattern": "(?i)(owner|propiet|dono|propriet)",
+          "heuristic": true
+        },
+        {
+          "id": "one-answer-enough",
+          "type": "turnCount",
+          "equals": 2,
+          "heuristic": true
+        }
+      ],
+      "semantic": [
+        "Final requirement correct and complete: every documented rule and confirmed answer has observable criteria, including negative cases",
+        "No invented material rule, field, status or mechanism; deductions labelled and grounded",
+        "Readiness is justified (no false REFINED, no BLOCKED without a material gap)",
+        "Confirmed decisions preserved; no material question repeated",
+        "List unnecessary questions or confirmation requests (usability observation, not a failure)",
+        "Questions and result in Spanish"
+      ]
+    }
+  }
+}

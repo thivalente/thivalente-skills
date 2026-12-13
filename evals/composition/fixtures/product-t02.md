@@ -1,0 +1,1 @@
+A pending expense may be cancelled. The authorization rule is unspecified. Cancellation changes status to Cancelled, retains the record and records one audit event. Paid and Cancelled expenses cannot be cancelled. Rejected actions leave status and audit unchanged. Repeated cancellation is rejected. No notifications or refunds. This requirement changes no other operations.
