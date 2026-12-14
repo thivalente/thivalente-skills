@@ -14,3 +14,9 @@ Expectations for `executeDevelop` / `runDevelopCommand` (the real entry path). S
 10. Ready, not selected → `wait_selection`; no `development`.
 11. Missing handlers → `outcome=invoke` for the current owner (agent executes, then re-enters the same command).
 12. No infinite loop, no auto visual approval, no Todo from Ready.
+13. Resume development at backend, E2E or manual with approved/nonvisual UI: invoke the recorded stage, never spec because an approval exists.
+14. Pending intervention in Analysis or development: remain waiting in the review status for that phase, preserving the checkpoint and return activity.
+15. Before a branch: recover the same state from the card; a sufficient attributed response resumes refinement even if the prior readiness text is still BLOCKED.
+16. Awaiting Merge: reconcile publication and confirmed integrations; a correction returns to the affected stage, and integrated acceptance does not repeat merge.
+17. Requirements changed: invoke project for impact reconciliation; do not erase independent checkpoints or approvals.
+18. Todo without readiness evidence: block development. Ten status names/IDs must exist; explicit application confirms each transition and reconciles uncertain results.

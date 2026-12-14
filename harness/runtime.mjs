@@ -87,6 +87,9 @@ export function verifyVisualReferences(state, execute, checkpointCommit) {
 const stages = ['project', 'branch', 'spec', 'frontend', 'backend', 'e2e', 'final_checkpoints', 'manual'];
 export function validateState(state) {
   validateVisual(state?.visual);
+  validateHumanIntervention(state?.human_intervention, state?.phase);
+  if (state?.human_intervention?.status === 'pending' && state.phase === 'development' && ![state.current_stage, state.current_stage === 'publish' ? 'reconcile_publication' : state.current_stage].includes(state.human_intervention.return_activity))
+    throw new Error('Pendência humana deve retornar à etapa vigente do desenvolvimento.');
   const ordered = state?.role === 'aggregate' ? ['project', 'final_checkpoints', 'manual'] : stages;
   if (state?.role === 'aggregate') validateAggregate(state);
   if (!state?.work_item?.provider || !state.work_item.repository || !state.work_item.id || !state.unit || !/^[a-f0-9]{40}$/.test(state.norm_revision ?? ''))
@@ -211,52 +214,92 @@ function preparationComplete(entry) {
   return entry.decomposition === 'done' || entry.decomposition === 'not_applicable';
 }
 
+export const boardStatusKeys = ['backlog', 'to_analyze', 'analysis', 'analysis_review', 'ready', 'todo', 'in_progress', 'human_review', 'awaiting_merge', 'done'];
+
+export function validateHumanIntervention(intervention, phase) {
+  if (intervention == null) return;
+  if (!['pending', 'resolved'].includes(intervention.status) || !['analysis', 'development'].includes(intervention.phase) || (intervention.status === 'pending' && intervention.phase !== phase) || !nonempty(intervention.reason) || !nonempty(intervention.decision_pending) || !nonempty(intervention.return_activity) || !references(intervention.evidence))
+    throw new Error('Pendência humana exige fase, motivo, decisão pendente, atividade de retorno e evidências.');
+  if (!['refinement', 'frontend_analysis', 'decomposition', 'ready', 'project', 'spec', 'frontend', 'backend', 'e2e', 'final_checkpoints', 'manual', 'publish', 'reconcile_publication'].includes(intervention.return_activity))
+    throw new Error('Atividade de retorno humano inválida.');
+  if (intervention.status === 'resolved' && (!humanDecision(intervention.resolution?.decision) || !['resume', 'changes_requested', 'approved'].includes(intervention.resolution?.outcome) || !references(intervention.resolution?.evidence)))
+    throw new Error('Resposta humana suficiente exige decisão atribuída e evidências.');
+}
+
 export function routeDevelop(entry, options = {}) {
   if (!entry?.item?.id) throw new Error('Identidade do card obrigatória.');
   const body = String(options.body ?? '');
   const owner = key => resolveDevelopOwner(key, options.owners);
   const kind = statusKey(entry.status, options.status_values);
-  const refined = /\bREFINED\b/.test(body);
-  const blocked = /\bBLOCKED\b/.test(body) && !refined;
-  const visualNa = visualNotApplicable(entry, body);
   const selected = entry.selected === true || kind === 'todo' || kind === 'in_progress';
-  const route = (activity, invoke, wait_for, auto_continue) => ({ activity, invoke, wait_for, auto_continue });
-
-  if (entry.action === 'reconcile_publication')
-    return route('reconcile_publication', owner('publish'), null, true);
-  if (entry.role === 'aggregate')
-    return route(entry.next, owner(entry.next), null, true);
-  if (kind === 'done')
+  const route = (activity, invoke, wait_for = null, auto_continue = true) => ({ activity, invoke, wait_for, auto_continue });
+  const intervention = entry.human_intervention;
+  validateHumanIntervention(intervention, entry.phase);
+  if (intervention?.status === 'pending')
+    return route(intervention.return_activity, null, 'human_intervention', false);
+  if (entry.requirements_changed)
+    return route('reconcile_requirements', owner('project'));
+  if (entry.phase === 'done')
     return route('done', null, null, false);
-  if (blocked || !refined || !hasAcceptanceCriteria(body))
-    return route('refinement', owner('refinement'), blocked ? 'human_if_material_gap' : null, true);
-
-  const afterVisual = () => {
-    if (selected)
-      return route('development', owner(entry.action === 'resume' ? 'spec' : 'project'), null, true);
-    if (!preparationComplete(entry) && kind !== 'ready')
-      return route('decomposition', owner('decomposition'), null, true);
-    if (kind !== 'ready')
-      return route('ready', owner('ready'), null, true);
-    return route('wait_selection', null, 'human_selection', false);
-  };
-
-  if (entry.visual?.status === 'approved' || visualNa)
-    return afterVisual();
-  if (kind === 'ready' && !selected)
-    return route('wait_selection', null, 'human_selection', false);
-  if (entry.action === 'resume' && entry.phase === 'analysis') {
-    if (entry.visual?.status === 'awaiting_approval')
-      return route('frontend_analysis', owner('frontend'), 'human_visual_approval', false);
-    return route('frontend_analysis', owner('frontend'), null, true);
+  if (kind === 'awaiting_merge' && entry.next !== 'publish')
+    return route('reconcile_checkpoint', null, 'checkpoint_conflict', false);
+  if (entry.action === 'reconcile_publication' || kind === 'awaiting_merge')
+    return route('reconcile_publication', owner('publish'));
+  if (entry.phase === 'development') {
+    if (!entry.next) throw new Error('Retomada exige etapa explícita.');
+    if (kind === 'human_review' && !intervention)
+      return route(entry.next, null, 'checkpoint_conflict', false);
+    const next = entry.next;
+    return route(next, owner(next));
   }
-  if (entry.action === 'resume' && entry.phase === 'ready')
-    return selected ? route('development', owner('spec'), null, true) : route('wait_selection', null, 'human_selection', false);
-  if (entry.action === 'resume')
-    return route(entry.next, owner(entry.next), null, true);
-  if (entry.branch)
-    return route('frontend_analysis', owner('frontend'), null, true);
-  return route('frontend_analysis', owner('project'), null, true);
+  if (kind === 'human_review' || (kind === 'analysis_review' && !intervention && entry.visual?.status !== 'awaiting_approval'))
+    return route('reconcile_checkpoint', null, 'checkpoint_conflict', false);
+  if (kind === 'done')
+    return route('reconcile_checkpoint', null, 'checkpoint_conflict', false);
+  const refined = /\bREFINED\b/.test(body) && hasAcceptanceCriteria(body);
+  const blocked = /\bBLOCKED\b/.test(body) && !refined && !(intervention?.status === 'resolved' && intervention.return_activity === 'refinement');
+  if (blocked || !refined)
+    return route('refinement', owner('refinement'), blocked ? 'human_if_material_gap' : null, !blocked);
+  const visualReady = entry.visual?.status === 'approved' || visualNotApplicable(entry, body);
+  if (visualReady) {
+    if (!preparationComplete(entry)) {
+      if (selected) return route('decomposition', null, 'readiness_required', false);
+      return route('decomposition', owner('decomposition'));
+    }
+    if (selected)
+      return route('development', owner(entry.branch ? 'spec' : 'project'));
+    if (kind !== 'ready')
+      return route('ready', owner('ready'));
+    return route('wait_selection', null, 'human_selection', false);
+  }
+  if (kind === 'ready' || selected)
+    return route('reconcile_checkpoint', null, 'readiness_required', false);
+  if (entry.visual?.status === 'awaiting_approval')
+    return route('frontend_analysis', owner('frontend'), 'human_visual_approval', false);
+  if (intervention?.status === 'resolved' && intervention.return_activity === 'refinement')
+    return route('refinement', owner('refinement'));
+  return route('frontend_analysis', owner(entry.branch ? 'frontend' : 'project'));
+}
+
+// Status changes are effects of the same route, never another technical phase.
+export function developTransitions(entry, route, statusValues) {
+  const kind = statusKey(entry.status, statusValues);
+  if (!kind) throw new Error('Status do card não mapeado.');
+  if (route.wait_for === 'human_selection' || ['checkpoint_conflict', 'readiness_required'].includes(route.wait_for)) return [];
+  const phase = entry.phase === 'development' ? 'development' : 'analysis';
+  let targets;
+  if (route.wait_for && route.wait_for !== 'human_selection')
+    targets = [phase === 'development' ? 'human_review' : 'analysis_review'];
+  else if (route.activity === 'ready' && entry.phase === 'ready') targets = ['ready'];
+  else if (route.activity === 'done') targets = ['done'];
+  else if (route.activity === 'reconcile_publication') targets = [];
+  else if (phase === 'development' || route.activity === 'development') targets = ['in_progress'];
+  else if (kind === 'ready' && route.activity === 'wait_selection') targets = [];
+  else targets = kind === 'backlog' ? ['to_analyze', 'analysis'] : ['analysis'];
+  return targets.filter(key => key !== kind).map(key => {
+    if (!statusValues[key]) throw new Error(`Estado obrigatório indisponível: ${key}`);
+    return key;
+  });
 }
 
 export function runDevelopChain(session, handlers, control = {}) {
@@ -273,13 +316,14 @@ export function runDevelopChain(session, handlers, control = {}) {
   for (let step = 0; step < limit; step += 1) {
     const route = routeDevelop(current.entry, { body: current.body, owners: current.owners, status_values: current.status_values });
     current.route = route;
+    control.beforeRoute?.(current, route);
     current.log.push({ activity: route.activity, auto_continue: route.auto_continue, invoke: route.invoke, wait_for: route.wait_for });
     if (control.interruptBefore === route.activity && (!control.interruptInvoke || control.interruptInvoke === route.invoke)) {
       current.pending = route.activity;
       control.onPause?.(current, route);
       return { outcome: 'interrupted', session: current, wait_for: null };
     }
-    if (route.wait_for === 'human_visual_approval' || route.wait_for === 'human_if_material_gap' || route.wait_for === 'human_selection' || !route.invoke) {
+    if (route.wait_for || !route.invoke) {
       current.pending = route.activity;
       control.onPause?.(current, route);
       return { outcome: route.wait_for ? 'waiting' : 'stopped', session: current, wait_for: route.wait_for };
@@ -294,7 +338,10 @@ export function runDevelopChain(session, handlers, control = {}) {
       return { outcome: 'invoke', session: current, wait_for: route.wait_for };
     }
     if (result?.status === 'blocked') {
+      if (result.entry) current.entry = { ...current.entry, ...result.entry };
+      if (result.body != null) current.body = result.body;
       current.pending = route.activity;
+      control.beforeRoute?.(current, { ...route, wait_for: result.wait_for ?? 'human_intervention' });
       control.onPause?.(current, route);
       return { outcome: 'blocked', session: current, wait_for: result.wait_for ?? route.wait_for };
     }
@@ -315,6 +362,11 @@ export function executeDevelop(options) {
   if (typeof options?.discover !== 'function') throw new Error('Descoberta do card obrigatória.');
   const control = { ...(options.control ?? {}) };
   const previousPause = control.onPause;
+  const previousRoute = control.beforeRoute;
+  control.beforeRoute = (session, route) => {
+    options.synchronize?.(session, route);
+    previousRoute?.(session, route);
+  };
   const previousOwner = control.afterOwner;
   control.onPause = (session, route) => {
     options.persist?.(session, route);
