@@ -44,4 +44,4 @@ cpSync(resolve(source, 'harness'), target, { recursive: true });
 cpSync(resolve(source, 'skills'), resolve(target, 'skills'), { recursive: true });
 const sourceRevision = JSON.parse(readFileSync(resolve(target, 'manifest.json'), 'utf8')).source_revision;
 writeFileSync(resolve(target, 'installation.json'), JSON.stringify({ source_revision: sourceRevision, files: hashes(target) }, null, 2) + '\n');
-console.log(JSON.stringify({ installation: target, source_revision: sourceRevision, skills: ['feature-refinement', 'guided-discovery'] }));
+console.log(JSON.stringify({ installation: target, source_revision: sourceRevision, skills: ['develop', 'feature-refinement', 'guided-discovery'] }));

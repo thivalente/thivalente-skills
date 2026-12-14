@@ -105,6 +105,8 @@ export function validateState(state) {
     if (checkpoint?.status !== 'done' || !Array.isArray(checkpoint.evidence) || !checkpoint.evidence.length)
       throw new Error(`Conclusão sem checkpoint explícito: ${stage}`);
   }
+  if (state.decomposition != null && state.decomposition !== 'done' && state.decomposition !== 'not_applicable')
+    throw new Error('Decomposição persistida inválida.');
   if (state.phase === 'analysis') {
     if (!['project', 'frontend'].includes(state.current_stage) || state.completed.some(stage => !['project', 'branch'].includes(stage)))
       throw new Error('Analysis visual não conclui especificação nem frontend definitivo.');
@@ -113,6 +115,8 @@ export function validateState(state) {
     const nonVisual = state.visual?.status === 'not_applicable' && state.visual.reason && state.current_stage === 'project';
     if ((!approved && !nonVisual) || state.completed.includes('frontend'))
       throw new Error('Ready visual exige aprovação e planejamento pendente.');
+    if (state.decomposition !== 'done' && state.decomposition !== 'not_applicable')
+      throw new Error('Ready exige decomposição registrada.');
   } else if (state.phase === 'development') {
     const next = state.role === 'aggregate' ? ordered[state.completed.length] ?? 'publish' : state.completed.length < 2 ? 'project' : stages[state.completed.length] ?? 'publish';
     if (state.current_stage !== next)
@@ -171,6 +175,176 @@ export function verifyPublication(root, manifest) {
   return { valid: true, paths: staged, delivery_paths: accumulated, base, tree, head: delivery.head_commit, work_item: manifest.work_item };
 }
 
+export const defaultDevelopOwners = {
+  backend: 'backend',
+  decomposition: 'decomposition',
+  e2e: 'e2e',
+  final_checkpoints: 'final_checkpoints',
+  frontend: 'frontend',
+  manual: 'manual',
+  project: 'project',
+  publish: 'publish',
+  ready: 'ready',
+  refinement: 'feature-refinement',
+  spec: 'spec',
+};
+
+export function resolveDevelopOwner(key, configured) {
+  if (configured && Object.prototype.hasOwnProperty.call(configured, key))
+    return configured[key] ?? null;
+  return defaultDevelopOwners[key] ?? key;
+}
+
+function statusKey(status, values) {
+  return Object.entries(values ?? {}).find(([, name]) => name === status)?.[0] ?? null;
+}
+
+function hasAcceptanceCriteria(body) {
+  return /AC-(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+-\d{3}\b/.test(body);
+}
+
+function visualNotApplicable(entry, body) {
+  return entry.visual?.status === 'not_applicable' || /sem impacto visual/i.test(body);
+}
+
+function preparationComplete(entry) {
+  return entry.decomposition === 'done' || entry.decomposition === 'not_applicable';
+}
+
+export function routeDevelop(entry, options = {}) {
+  if (!entry?.item?.id) throw new Error('Identidade do card obrigatória.');
+  const body = String(options.body ?? '');
+  const owner = key => resolveDevelopOwner(key, options.owners);
+  const kind = statusKey(entry.status, options.status_values);
+  const refined = /\bREFINED\b/.test(body);
+  const blocked = /\bBLOCKED\b/.test(body) && !refined;
+  const visualNa = visualNotApplicable(entry, body);
+  const selected = entry.selected === true || kind === 'todo' || kind === 'in_progress';
+  const route = (activity, invoke, wait_for, auto_continue) => ({ activity, invoke, wait_for, auto_continue });
+
+  if (entry.action === 'reconcile_publication')
+    return route('reconcile_publication', owner('publish'), null, true);
+  if (entry.role === 'aggregate')
+    return route(entry.next, owner(entry.next), null, true);
+  if (kind === 'done')
+    return route('done', null, null, false);
+  if (blocked || !refined || !hasAcceptanceCriteria(body))
+    return route('refinement', owner('refinement'), blocked ? 'human_if_material_gap' : null, true);
+
+  const afterVisual = () => {
+    if (selected)
+      return route('development', owner(entry.action === 'resume' ? 'spec' : 'project'), null, true);
+    if (!preparationComplete(entry) && kind !== 'ready')
+      return route('decomposition', owner('decomposition'), null, true);
+    if (kind !== 'ready')
+      return route('ready', owner('ready'), null, true);
+    return route('wait_selection', null, 'human_selection', false);
+  };
+
+  if (entry.visual?.status === 'approved' || visualNa)
+    return afterVisual();
+  if (kind === 'ready' && !selected)
+    return route('wait_selection', null, 'human_selection', false);
+  if (entry.action === 'resume' && entry.phase === 'analysis') {
+    if (entry.visual?.status === 'awaiting_approval')
+      return route('frontend_analysis', owner('frontend'), 'human_visual_approval', false);
+    return route('frontend_analysis', owner('frontend'), null, true);
+  }
+  if (entry.action === 'resume' && entry.phase === 'ready')
+    return selected ? route('development', owner('spec'), null, true) : route('wait_selection', null, 'human_selection', false);
+  if (entry.action === 'resume')
+    return route(entry.next, owner(entry.next), null, true);
+  if (entry.branch)
+    return route('frontend_analysis', owner('frontend'), null, true);
+  return route('frontend_analysis', owner('project'), null, true);
+}
+
+export function runDevelopChain(session, handlers, control = {}) {
+  if (!session?.entry?.item?.id) throw new Error('Identidade do card obrigatória.');
+  const current = {
+    body: session.body ?? '',
+    entry: { ...session.entry },
+    log: [...(session.log ?? [])],
+    owners: session.owners,
+    pending: null,
+    status_values: session.status_values ?? {},
+  };
+  const limit = Number.isInteger(control.maxSteps) ? control.maxSteps : 24;
+  for (let step = 0; step < limit; step += 1) {
+    const route = routeDevelop(current.entry, { body: current.body, owners: current.owners, status_values: current.status_values });
+    current.route = route;
+    current.log.push({ activity: route.activity, auto_continue: route.auto_continue, invoke: route.invoke, wait_for: route.wait_for });
+    if (control.interruptBefore === route.activity && (!control.interruptInvoke || control.interruptInvoke === route.invoke)) {
+      current.pending = route.activity;
+      control.onPause?.(current, route);
+      return { outcome: 'interrupted', session: current, wait_for: null };
+    }
+    if (route.wait_for === 'human_visual_approval' || route.wait_for === 'human_if_material_gap' || route.wait_for === 'human_selection' || !route.invoke) {
+      current.pending = route.activity;
+      control.onPause?.(current, route);
+      return { outcome: route.wait_for ? 'waiting' : 'stopped', session: current, wait_for: route.wait_for };
+    }
+    const handler = handlers?.dispatch ?? handlers?.[route.activity] ?? handlers?.[route.invoke];
+    if (typeof handler !== 'function')
+      throw new Error(`Owner ausente para ${route.activity}.`);
+    const result = handler(current, route);
+    if (result?.status === 'handoff') {
+      current.pending = route.activity;
+      control.onPause?.(current, route);
+      return { outcome: 'invoke', session: current, wait_for: route.wait_for };
+    }
+    if (result?.status === 'blocked') {
+      current.pending = route.activity;
+      control.onPause?.(current, route);
+      return { outcome: 'blocked', session: current, wait_for: result.wait_for ?? route.wait_for };
+    }
+    if (result?.body != null) current.body = result.body;
+    if (result?.entry) current.entry = { ...current.entry, ...result.entry };
+    if (result?.status) current.entry.status = result.status;
+    control.afterOwner?.(current, route);
+  }
+  throw new Error('Encadeamento excedeu o limite de passos.');
+}
+
+function splitDiscovery(discovered) {
+  const { body, ...entry } = discovered;
+  return { body: body ?? '', entry };
+}
+
+export function executeDevelop(options) {
+  if (typeof options?.discover !== 'function') throw new Error('Descoberta do card obrigatória.');
+  const control = { ...(options.control ?? {}) };
+  const previousPause = control.onPause;
+  const previousOwner = control.afterOwner;
+  control.onPause = (session, route) => {
+    options.persist?.(session, route);
+    previousPause?.(session, route);
+  };
+  control.afterOwner = (session, route) => {
+    options.persist?.(session, route);
+    if (typeof options.rediscover === 'function') {
+      const recovered = splitDiscovery(options.rediscover());
+      session.body = recovered.body;
+      session.entry = recovered.entry;
+    }
+    previousOwner?.(session, route);
+  };
+  const dispatch = (session, route) => {
+    const handler = options.handlers?.[route.activity] ?? options.handlers?.[route.invoke];
+    if (typeof handler !== 'function')
+      return { status: 'handoff' };
+    return handler(session, route);
+  };
+  const discovered = splitDiscovery(options.discover());
+  return runDevelopChain({
+    body: discovered.body,
+    entry: discovered.entry,
+    log: options.log ?? [],
+    owners: options.ownersMap,
+    status_values: options.status_values ?? {},
+  }, { dispatch }, control);
+}
+
 export function bootstrap(projectFile) {
   const project = readJson(projectFile);
   const config = project.harness;
@@ -181,6 +355,11 @@ export function bootstrap(projectFile) {
   const selectedSkill = config.refinement_skill?.startsWith('~/') ? expandHome(config.refinement_skill) : resolve(dirname(projectFile), '..', config.refinement_skill ?? '');
   if (selectedSkill !== resolve(root, 'skills/feature-refinement/SKILL.md'))
     throw new Error('A skill selecionada não pertence à instalação canônica.');
+  if (config.develop_skill) {
+    const selectedDevelop = config.develop_skill.startsWith('~/') ? expandHome(config.develop_skill) : resolve(dirname(projectFile), '..', config.develop_skill);
+    if (selectedDevelop !== resolve(root, 'skills/develop/SKILL.md'))
+      throw new Error('A skill develop selecionada não pertence à instalação canônica.');
+  }
   return { ...verifyInstallation(root, config.source_revision), installation: root, norms: resolve(root, 'norms') };
 }
 
@@ -194,7 +373,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else if (action === 'requirements') result = requirementsRevision(readFileSync(resolve(path), 'utf8'));
     else if (action === 'identity') result = criterionIdentity(readJson(resolve(path)), Number(extra));
     else if (action === 'scope') result = verifyPublication(resolve(path), readJson(resolve(extra)));
-    else throw new Error('Use aggregate pai.json integracoes.json | bootstrap projeto.json | state checkpoint.json | requirements corpo.md | identity item.json sequência | scope repo escopo.json.');
+    else if (action === 'route') result = routeDevelop(readJson(resolve(path)), extra ? readJson(resolve(extra)) : {});
+    else throw new Error('Use aggregate pai.json integracoes.json | bootstrap projeto.json | state checkpoint.json | requirements corpo.md | identity item.json sequência | scope repo escopo.json | route entrada.json opcoes.json.');
     console.log(JSON.stringify(result));
   } catch (error) {
     console.error(error.message);

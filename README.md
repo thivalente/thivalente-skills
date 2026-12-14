@@ -10,9 +10,11 @@ Each skill lives in its own folder:
 
 ## Available skills
 
-- **guided-discovery** — clarifies an open topic through a finite, evidence-based sequence of questions, with a temporary handoff and a final synthesis.
+- **[develop](skills/develop/README.md)** — unique `/develop <CARD>` entry: recover state, refine when needed, prototype the mocked frontend, wait for visual approval.
 
 - **[feature-refinement](skills/feature-refinement/README.md)** — evidence-based functional refinement with optional skill composition and configurable delivery.
+
+- **guided-discovery** — clarifies an open topic through a finite, evidence-based sequence of questions, with a temporary handoff and a final synthesis.
 
 ## Installation
 
