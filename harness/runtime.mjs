@@ -105,6 +105,8 @@ export function validateState(state) {
     if (checkpoint?.status !== 'done' || !Array.isArray(checkpoint.evidence) || !checkpoint.evidence.length)
       throw new Error(`Conclusão sem checkpoint explícito: ${stage}`);
   }
+  if (state.decomposition != null && state.decomposition !== 'done' && state.decomposition !== 'not_applicable')
+    throw new Error('Decomposição persistida inválida.');
   if (state.phase === 'analysis') {
     if (!['project', 'frontend'].includes(state.current_stage) || state.completed.some(stage => !['project', 'branch'].includes(stage)))
       throw new Error('Analysis visual não conclui especificação nem frontend definitivo.');
@@ -113,6 +115,8 @@ export function validateState(state) {
     const nonVisual = state.visual?.status === 'not_applicable' && state.visual.reason && state.current_stage === 'project';
     if ((!approved && !nonVisual) || state.completed.includes('frontend'))
       throw new Error('Ready visual exige aprovação e planejamento pendente.');
+    if (state.decomposition !== 'done' && state.decomposition !== 'not_applicable')
+      throw new Error('Ready exige decomposição registrada.');
   } else if (state.phase === 'development') {
     const next = state.role === 'aggregate' ? ordered[state.completed.length] ?? 'publish' : state.completed.length < 2 ? 'project' : stages[state.completed.length] ?? 'publish';
     if (state.current_stage !== next)
@@ -272,25 +276,73 @@ export function runDevelopChain(session, handlers, control = {}) {
     current.log.push({ activity: route.activity, auto_continue: route.auto_continue, invoke: route.invoke, wait_for: route.wait_for });
     if (control.interruptBefore === route.activity && (!control.interruptInvoke || control.interruptInvoke === route.invoke)) {
       current.pending = route.activity;
+      control.onPause?.(current, route);
       return { outcome: 'interrupted', session: current, wait_for: null };
     }
     if (route.wait_for === 'human_visual_approval' || route.wait_for === 'human_if_material_gap' || route.wait_for === 'human_selection' || !route.invoke) {
       current.pending = route.activity;
+      control.onPause?.(current, route);
       return { outcome: route.wait_for ? 'waiting' : 'stopped', session: current, wait_for: route.wait_for };
     }
-    const handler = handlers?.[route.activity] ?? handlers?.[route.invoke];
+    const handler = handlers?.dispatch ?? handlers?.[route.activity] ?? handlers?.[route.invoke];
     if (typeof handler !== 'function')
       throw new Error(`Owner ausente para ${route.activity}.`);
     const result = handler(current, route);
+    if (result?.status === 'handoff') {
+      current.pending = route.activity;
+      control.onPause?.(current, route);
+      return { outcome: 'invoke', session: current, wait_for: route.wait_for };
+    }
     if (result?.status === 'blocked') {
       current.pending = route.activity;
+      control.onPause?.(current, route);
       return { outcome: 'blocked', session: current, wait_for: result.wait_for ?? route.wait_for };
     }
     if (result?.body != null) current.body = result.body;
     if (result?.entry) current.entry = { ...current.entry, ...result.entry };
     if (result?.status) current.entry.status = result.status;
+    control.afterOwner?.(current, route);
   }
   throw new Error('Encadeamento excedeu o limite de passos.');
+}
+
+function splitDiscovery(discovered) {
+  const { body, ...entry } = discovered;
+  return { body: body ?? '', entry };
+}
+
+export function executeDevelop(options) {
+  if (typeof options?.discover !== 'function') throw new Error('Descoberta do card obrigatória.');
+  const control = { ...(options.control ?? {}) };
+  const previousPause = control.onPause;
+  const previousOwner = control.afterOwner;
+  control.onPause = (session, route) => {
+    options.persist?.(session, route);
+    previousPause?.(session, route);
+  };
+  control.afterOwner = (session, route) => {
+    options.persist?.(session, route);
+    if (typeof options.rediscover === 'function') {
+      const recovered = splitDiscovery(options.rediscover());
+      session.body = recovered.body;
+      session.entry = recovered.entry;
+    }
+    previousOwner?.(session, route);
+  };
+  const dispatch = (session, route) => {
+    const handler = options.handlers?.[route.activity] ?? options.handlers?.[route.invoke];
+    if (typeof handler !== 'function')
+      return { status: 'handoff' };
+    return handler(session, route);
+  };
+  const discovered = splitDiscovery(options.discover());
+  return runDevelopChain({
+    body: discovered.body,
+    entry: discovered.entry,
+    log: options.log ?? [],
+    owners: options.ownersMap,
+    status_values: options.status_values ?? {},
+  }, { dispatch }, control);
 }
 
 export function bootstrap(projectFile) {

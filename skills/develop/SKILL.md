@@ -13,39 +13,52 @@ Read [configuration](references/configuration.md) before acting. Paths, owner na
 
 1. Load project settings from `.agents/project.json` (and the optional skill file named there). Required Harness keys: `harness.installation`, `harness.source_revision`, `harness.develop_skill`, `harness.refinement_skill`.
 2. Verify the canonical package with the command in `develop.bootstrap`. Never a same-named copy elsewhere.
-3. Accept only an identifier that matches `work_items.id_pattern`. Run the command in `develop.entry`. That command discovers the card, recovers the published checkpoint and prints `develop` with `activity`, `invoke`, `wait_for` and `auto_continue`.
-4. Follow that route. While `auto_continue` is true, run the named owner, persist through the project's checkpoint, then run entry again. Do not ask which command to run next.
+3. Accept only an identifier that matches `work_items.id_pattern`. Run the command in `develop.entry`. That command discovers the card, recovers the published checkpoint and **coordinates** through `executeDevelop` / `runDevelopCommand`: it chooses the activity, asks the owner to run, persists, rediscovers and continues until a legitimate human stop.
+4. Read `outcome`, `wait_for`, `route` and `log`. Do not invent the next activity. Do not ask which command to run next.
 
 If identity, package, board mapping or checkpoint is invalid, stop. Report the blocker. Do not create a branch or write remotely.
+
+## Coordination
+
+The entry command owns the loop. A textual reading of a single `routeDevelop` result is not enough.
+
+| `outcome` | Agent action |
+|---|---|
+| `invoke` | Load `route.invoke`, execute that owner, persist through the project checkpoint, run **the same** `develop.entry` command again. |
+| `waiting` + `human_if_material_gap` | Stop. Ask only the material product question. The same `/develop` resumes. |
+| `waiting` + `human_visual_approval` | Present the mocked UI. Stop. Do not decompose, move to Ready or start development. |
+| `waiting` + `human_selection` | Stop. Ready is not Todo. |
+| `interrupted` | State already persisted. The same `/develop` resumes. |
+| `blocked` | Stop and report. |
+
+While `outcome` is `invoke` or the route has `auto_continue=true` after an owner finishes, continue in this turn without a new user prompt.
 
 ## Chain
 
 | `activity` | Meaning |
 |---|---|
 | `refinement` | Canonical `harness.refinement_skill`. After `REFINED` and verified persistence, continue immediately. |
-| `frontend_analysis` | Preparation owner (`owners.project`) until a branch exists, then mocked-frontend owner (`owners.frontend`). |
-| `decomposition` | Owner `owners.decomposition`, or the Harness EXECUTION / VISUAL-APPROVAL procedure when that value is the activity name itself. |
+| `frontend_analysis` | Preparation owner (`owners.project`) until a branch exists, then mocked-frontend owner (`owners.frontend`), including applicable gates. |
+| `decomposition` | Owner `owners.decomposition`, or the Harness EXECUTION / VISUAL-APPROVAL procedure when that value is the activity name itself. Persist `done` or `not_applicable` on the **same** checkpoint. |
 | `ready` | Owner `owners.ready`: move the card to the configured Ready status. Ready is not permission to implement. |
 | `wait_selection` | Stop. Human selects Todo / In Progress. |
-| `development` | Existing development owners from `owners.*`. |
+| `development` | Existing development owners from `owners.*`. Only after human selection. |
 | `reconcile_publication` | Publish owner without repeating a successful write. |
 | `done` | Short status and stop. |
 
-`feature-refinement` remains the owner of requirements and `AC-…` criteria. Frontend analysis uses the project's mocked frontend, official mock API, design system in code, provisional contracts and the visual-approval norm. Create or recover the card branch only through the configured project owner after discovery. Do not open a PR in Analysis.
+`feature-refinement` remains the owner of requirements and `AC-…` criteria. Frontend analysis uses the project's mocked frontend, official mock API, design system in code, provisional contracts and the visual-approval norm. Create or recover the card branch only through the configured project owner after discovery. Do not open a PR in Analysis. Do not weaken Mock API Mode or skip applicable gates.
 
-When the mocked frontend is ready to show, present it. `wait_for=human_visual_approval` is the Analysis pause. Do not start decomposition or Ready during that pause.
-
-After a recorded human visual approval, the same command continues: decomposition (or `not_applicable` when the unit stays whole), then Ready, then `wait_selection`. Do not treat Ready as Todo.
+When the mocked frontend is ready to show, present it. `wait_for=human_visual_approval` is the Analysis pause. Human change requests resume frontend; only a recorded human approval continues to decomposition and Ready.
 
 ## Resume
 
-The same `/develop <CARD>` resumes the last unfinished activity. Authorization and a valid human visual approval are not requested again. After an interruption, reconcile published git, card comments and processes before repeating a write. Re-run entry; do not restart refinement when the card is already `REFINED` with `AC-…` criteria.
+The same `/develop <CARD>` resumes the last unfinished activity. Authorization and a valid human visual approval are not requested again. After an interruption, reconcile published git, card comments and processes before repeating a write. Re-run entry; do not restart refinement when the card is already `REFINED` with `AC-…` criteria. Do not repeat decomposition when the checkpoint already has `decomposition`.
 
-Persist the checkpoint path from `develop.checkpoint` and the `harness:checkpoint` card marker as the owners already do. This skill does not add another state machine.
+Persist the checkpoint path from `develop.checkpoint` and the `harness:checkpoint` card marker as the owners already do. Decomposition lives on that checkpoint. This skill does not add another state machine.
 
 ## Human stops
 
-Stop for material product gaps inside refinement, visual experience approval, selection for development, missing tool permission, exhausted retries, or an unresolved checkpoint conflict. Do not ask for routine technical document approval.
+Stop for material product gaps inside refinement, visual experience approval, visual change requests, selection for development, missing tool permission, exhausted retries, or an unresolved checkpoint conflict. Do not ask for routine technical document approval. Do not auto-approve visuals. Do not enter development from Ready.
 
 ## Limits
 

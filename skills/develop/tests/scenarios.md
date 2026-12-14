@@ -1,14 +1,16 @@
 # Develop chaining scenarios
 
-Deterministic expectations for `runtime.routeDevelop` and `runtime.runDevelopChain`. Routing alone is not sufficient; the chain test runs simulated owners.
+Expectations for `executeDevelop` / `runDevelopCommand` (the real entry path). Simulated owners only. Routing-only tests are not sufficient.
 
-1. Card without `AC-…` or `REFINED` → `activity=refinement`, `invoke` from `owners.refinement` or `feature-refinement`, `auto_continue=true`.
-2. `BLOCKED` without `REFINED` → same invoke, `wait_for=human_if_material_gap`.
-3. `REFINED` with criteria, Analysis/Backlog, no branch → `frontend_analysis` via `owners.project`.
-4. Resume Analysis with branch and visual in progress → `owners.frontend`.
-5. Visual `awaiting_approval` → `wait_for=human_visual_approval`, `auto_continue=false`.
-6. Recorded visual approval (or visual N/A) while not selected → `decomposition`, then `ready`, then `wait_selection`.
-7. Ready, not selected → `wait_selection`. Ready is not Todo.
-8. Todo or In Progress after visual approval → `development` via `owners.spec` or `owners.project`.
-9. Interrupt before the frontend owner, then resume with the same chain: refinement must not run again.
-10. Missing item identity → throw; do not guess.
+1. Card without `AC-…` or `REFINED` → first activity `refinement`, then preparation and mocked frontend until `human_visual_approval`.
+2. Previously `REFINED` card → skip refinement.
+3. `BLOCKED` after refinement → `wait_for=human_if_material_gap`; no frontend.
+4. No visual impact → decomposition + Ready, no frontend owner.
+5. Interrupt before frontend owner → persist; resume does not refine or prepare again.
+6. Visual change request → frontend and gates run again; decomposition does not start.
+7. Recorded human visual approval → decomposition then Ready then `wait_selection`.
+8. Interrupt after decomposition → checkpoint has `decomposition`; resume does not decompose again.
+9. New session via `discoverEntry` recovers `decomposition` from the same checkpoint.
+10. Ready, not selected → `wait_selection`; no `development`.
+11. Missing handlers → `outcome=invoke` for the current owner (agent executes, then re-enters the same command).
+12. No infinite loop, no auto visual approval, no Todo from Ready.
