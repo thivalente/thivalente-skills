@@ -1,0 +1,24 @@
+# Configuration
+
+These instructions are interpreted by the agent. They are not a new plugin system.
+
+Resolution order (highest first): explicit task/user settings; `.agents/skills/develop.json` when present; `.agents/project.json`; built-in defaults. Merge by named setting. Explicit null disables an optional setting. Missing keys inherit. Resolve paths from the workspace root. Do not guess files from another project's layout.
+
+`.agents/project.json` is shared. For this skill consume `language`, `work_items`, `criteria`, `harness` and `develop`. Unrelated keys do not authorize operations.
+
+## `harness`
+
+Canonical `installation`, required full `source_revision`, `bundle_digest` when the project uses it, exact `develop_skill` and `refinement_skill` paths. Verify presence and integrity before use.
+
+## `develop`
+
+- `bootstrap`: command or script path that verifies the installed package. Default: none (block; the project must name how to verify).
+- `entry`: command or script path that identifies the card, recovers the published checkpoint and prints `develop`. Default: none (block).
+- `checkpoint`: path template for the published delivery checkpoint, with `{id}` for the work-item identifier. Default: none; use the path the project's entry already publishes.
+- `profile`: optional path to board/git adapter settings (status names, branch prefixes, repository). Default: none.
+- `owners`: map of activity keys to skill names or SKILL.md paths. Unknown keys are ignored. A missing key uses the Harness default activity name (`refinement` → `feature-refinement`; others keep the activity key).
+- `status_values`: optional map of logical keys (`analysis`, `ready`, `todo`, `in_progress`, `done`) to board names. If absent, read them from `profile`.
+
+Owner keys: `refinement`, `project`, `frontend`, `decomposition`, `ready`, `spec`, `backend`, `e2e`, `final_checkpoints`, `manual`, `publish`.
+
+This skill never hardcodes a host repository, a handoff folder, a stage-skill filename or a board column.

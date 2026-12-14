@@ -171,17 +171,25 @@ export function verifyPublication(root, manifest) {
   return { valid: true, paths: staged, delivery_paths: accumulated, base, tree, head: delivery.head_commit, work_item: manifest.work_item };
 }
 
-const owners = {
-  project: 'workflow-stage-0-project',
-  spec: 'workflow-stage-1-spec',
-  frontend: 'workflow-stage-2-frontend',
-  backend: 'workflow-stage-3-backend',
-  e2e: 'workflow-stage-4-e2e',
-  final_checkpoints: 'workflow-stage-5-final-gates',
-  manual: 'workflow-stage-6-manual-test-tracks',
-  publish: 'workflow-stage-7-publish',
+export const defaultDevelopOwners = {
+  backend: 'backend',
+  decomposition: 'decomposition',
+  e2e: 'e2e',
+  final_checkpoints: 'final_checkpoints',
+  frontend: 'frontend',
+  manual: 'manual',
+  project: 'project',
+  publish: 'publish',
+  ready: 'ready',
   refinement: 'feature-refinement',
+  spec: 'spec',
 };
+
+export function resolveDevelopOwner(key, configured) {
+  if (configured && Object.prototype.hasOwnProperty.call(configured, key))
+    return configured[key] ?? null;
+  return defaultDevelopOwners[key] ?? key;
+}
 
 function statusKey(status, values) {
   return Object.entries(values ?? {}).find(([, name]) => name === status)?.[0] ?? null;
@@ -191,38 +199,98 @@ function hasAcceptanceCriteria(body) {
   return /AC-(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+-\d{3}\b/.test(body);
 }
 
+function visualNotApplicable(entry, body) {
+  return entry.visual?.status === 'not_applicable' || /sem impacto visual/i.test(body);
+}
+
+function preparationComplete(entry) {
+  return entry.decomposition === 'done' || entry.decomposition === 'not_applicable';
+}
+
 export function routeDevelop(entry, options = {}) {
   if (!entry?.item?.id) throw new Error('Identidade do card obrigatória.');
   const body = String(options.body ?? '');
+  const owner = key => resolveDevelopOwner(key, options.owners);
   const kind = statusKey(entry.status, options.status_values);
   const refined = /\bREFINED\b/.test(body);
   const blocked = /\bBLOCKED\b/.test(body) && !refined;
-  const visualNa = entry.visual?.status === 'not_applicable' || /sem impacto visual/i.test(body);
+  const visualNa = visualNotApplicable(entry, body);
   const selected = entry.selected === true || kind === 'todo' || kind === 'in_progress';
   const route = (activity, invoke, wait_for, auto_continue) => ({ activity, invoke, wait_for, auto_continue });
 
   if (entry.action === 'reconcile_publication')
-    return route('reconcile_publication', owners.publish, null, true);
+    return route('reconcile_publication', owner('publish'), null, true);
   if (entry.role === 'aggregate')
-    return route(entry.next, owners[entry.next] ?? null, null, true);
+    return route(entry.next, owner(entry.next), null, true);
   if (kind === 'done')
     return route('done', null, null, false);
   if (blocked || !refined || !hasAcceptanceCriteria(body))
-    return route('refinement', owners.refinement, blocked ? 'human_if_material_gap' : null, true);
-  if (entry.action === 'resume') {
-    if (entry.phase === 'analysis')
-      return route('frontend_analysis', owners.frontend, null, true);
-    if (entry.phase === 'ready')
-      return selected ? route('development', owners.spec, null, true) : route('wait_selection', null, 'human_selection', false);
-    return route(entry.next, owners[entry.next] ?? null, null, true);
-  }
-  if (visualNa)
-    return selected ? route('development', owners.project, null, true) : route('wait_selection', null, 'human_selection', false);
+    return route('refinement', owner('refinement'), blocked ? 'human_if_material_gap' : null, true);
+
+  const afterVisual = () => {
+    if (selected)
+      return route('development', owner(entry.action === 'resume' ? 'spec' : 'project'), null, true);
+    if (!preparationComplete(entry) && kind !== 'ready')
+      return route('decomposition', owner('decomposition'), null, true);
+    if (kind !== 'ready')
+      return route('ready', owner('ready'), null, true);
+    return route('wait_selection', null, 'human_selection', false);
+  };
+
+  if (entry.visual?.status === 'approved' || visualNa)
+    return afterVisual();
   if (kind === 'ready' && !selected)
     return route('wait_selection', null, 'human_selection', false);
-  if (selected && (entry.visual?.status === 'approved' || visualNa) && !entry.requires_readiness_verification)
-    return route('development', owners.project, null, true);
-  return route('frontend_analysis', owners.project, null, true);
+  if (entry.action === 'resume' && entry.phase === 'analysis') {
+    if (entry.visual?.status === 'awaiting_approval')
+      return route('frontend_analysis', owner('frontend'), 'human_visual_approval', false);
+    return route('frontend_analysis', owner('frontend'), null, true);
+  }
+  if (entry.action === 'resume' && entry.phase === 'ready')
+    return selected ? route('development', owner('spec'), null, true) : route('wait_selection', null, 'human_selection', false);
+  if (entry.action === 'resume')
+    return route(entry.next, owner(entry.next), null, true);
+  if (entry.branch)
+    return route('frontend_analysis', owner('frontend'), null, true);
+  return route('frontend_analysis', owner('project'), null, true);
+}
+
+export function runDevelopChain(session, handlers, control = {}) {
+  if (!session?.entry?.item?.id) throw new Error('Identidade do card obrigatória.');
+  const current = {
+    body: session.body ?? '',
+    entry: { ...session.entry },
+    log: [...(session.log ?? [])],
+    owners: session.owners,
+    pending: null,
+    status_values: session.status_values ?? {},
+  };
+  const limit = Number.isInteger(control.maxSteps) ? control.maxSteps : 24;
+  for (let step = 0; step < limit; step += 1) {
+    const route = routeDevelop(current.entry, { body: current.body, owners: current.owners, status_values: current.status_values });
+    current.route = route;
+    current.log.push({ activity: route.activity, auto_continue: route.auto_continue, invoke: route.invoke, wait_for: route.wait_for });
+    if (control.interruptBefore === route.activity && (!control.interruptInvoke || control.interruptInvoke === route.invoke)) {
+      current.pending = route.activity;
+      return { outcome: 'interrupted', session: current, wait_for: null };
+    }
+    if (route.wait_for === 'human_visual_approval' || route.wait_for === 'human_if_material_gap' || route.wait_for === 'human_selection' || !route.invoke) {
+      current.pending = route.activity;
+      return { outcome: route.wait_for ? 'waiting' : 'stopped', session: current, wait_for: route.wait_for };
+    }
+    const handler = handlers?.[route.activity] ?? handlers?.[route.invoke];
+    if (typeof handler !== 'function')
+      throw new Error(`Owner ausente para ${route.activity}.`);
+    const result = handler(current, route);
+    if (result?.status === 'blocked') {
+      current.pending = route.activity;
+      return { outcome: 'blocked', session: current, wait_for: result.wait_for ?? route.wait_for };
+    }
+    if (result?.body != null) current.body = result.body;
+    if (result?.entry) current.entry = { ...current.entry, ...result.entry };
+    if (result?.status) current.entry.status = result.status;
+  }
+  throw new Error('Encadeamento excedeu o limite de passos.');
 }
 
 export function bootstrap(projectFile) {

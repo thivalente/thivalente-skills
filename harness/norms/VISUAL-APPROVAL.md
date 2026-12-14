@@ -28,7 +28,7 @@ Card sem impacto visual não exige frontend mockado, aprovação visual nem bran
 
 ## 3. Fluxo em Analysis (card com impacto visual)
 
-1. Executar o refinamento e consolidar requisitos, critérios de aceite com ID estável `AC-<chave>-<seq>` e exemplos de comportamento no corpo do card (`ACCEPTANCE-CRITERIA.md`). A skill `develop` encadeia este passo e o frontend mockado a partir de `/develop <CARD>`, sem comando intermediário.
+1. Executar o refinamento e consolidar requisitos, critérios de aceite com ID estável `AC-<chave>-<seq>` e exemplos de comportamento no corpo do card (`ACCEPTANCE-CRITERIA.md`). A skill `develop` encadeia este passo, a preparação e o frontend mockado a partir de `/develop <CARD>`, sem comando intermediário.
 2. Identificar o impacto visual.
 3. Criar a branch do card a partir da branch de integração atualizada, em worktree quando aplicável (seção 7).
 4. Desenvolver o frontend mockado conforme a seção 4, aplicando o processo de frontend com mocks que o projeto já possui.
@@ -36,7 +36,7 @@ Card sem impacto visual não exige frontend mockado, aprovação visual nem bran
 6. Apresentar a funcionalidade: o usuário acessa o frontend mockado e navega.
 7. Ajustar conforme o feedback e reexecutar as validações afetadas, até a aprovação. Não há limite artificial de rodadas. Mudança de comportamento aprovada nesta iteração é incorporada ao corpo do card (critério criado, alterado ou removido, sem renumerar IDs).
 8. Registrar a aprovação: publicar a branch e registrar o marcador no card (seção 7).
-9. Concluir a decomposição, quando necessária, distribuindo os critérios `AC-…` entre as subtasks (todo critério atribuído a ao menos uma), e avançar a Ready pelos critérios existentes.
+9. Concluir a decomposição, quando necessária, distribuindo os critérios `AC-…` entre as subtasks (todo critério atribuído a ao menos uma), e avançar a Ready pelos critérios existentes. Depois da aprovação visual registrada, `/develop` continua automaticamente nesta etapa e na movimentação para Ready, sem novo comando. Ready não autoriza implementação; a seleção humana para Todo permanece.
 
 A aprovação visual ocorre antes de concluir a decomposição e de entrar em Ready. O código produzido **não** é integrado à branch de integração e **não** abre PR em Analysis.
 
