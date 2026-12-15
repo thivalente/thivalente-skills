@@ -3,6 +3,11 @@
 // reconsulta decide(). Fase/etapa só existem no checkpoint (vistos via decide); o diário guarda
 // operações, tentativas, processos, reservas e orçamento. Tempo e ids são injetáveis.
 //
+// Contrato de decide({ effects }): effects:false (padrão) = descoberta SOMENTE LEITURA; effects:true = mesma entrada
+// com persistência de pedido de fechamento e sincronização do board. Os efeitos de decide({ effects: true }) só
+// ocorrem com autorização controlada + reserva confirmada + recuperação concluída (owner() conferido antes de cada
+// chamada). Sem autorização/com suspensão, nenhum decide é chamado; órfão vivo/incerto => held sem efeitos.
+//
 // Limites reais da ferramenta (não prometidos aqui): a CLI do Claude só oferece teto de custo
 // (--max-budget-usd, repassado quando limits.maxCostUsd é informado); nenhuma CLI oferece teto de turnos
 // nem de tokens. Turnos, tokens e custo são apenas OBSERVADOS (parse) e acumulados no diário; o teto
@@ -103,10 +108,14 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
   const lost = () => out('held', { reason: 'reserva_perdida', stale: true });
   let sid = sessionId;
   try {
-    let d = await decide();
+    // Descoberta SOMENTE LEITURA: alimenta a recuperação; órfão vivo/operação incerta => held sem nenhum efeito.
+    const discovered = await decide({ effects: false });
     if (!owner()) return lost();
-    const orphan = await recover({ journal, executor, unit, d, onOrphan });
+    const orphan = await recover({ journal, executor, unit, d: discovered, onOrphan });
     if (orphan) return out('held', { reason: orphan.held, ...orphan });
+    if (!owner()) return lost();
+    // Autorização + reserva + recuperação concluídas: a partir daqui decide({ effects: true }) pode ter efeitos.
+    let d = await decide({ effects: true });
     if (!owner()) return lost();
 
     for (;;) {
@@ -171,9 +180,16 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
         return out('error', { reason: 'resultado_incerto', op: opId });
       }
 
-      const fresh = await decide();
+      if (!owner()) return lost(); // posse conferida antes de qualquer decide com efeitos
+      const fresh = await decide({ effects: true });
       if (!owner()) return lost();
       const ok = res.status === 'exited' && res.exitCode === 0;
+      if (fresh.outcome === 'blocked') {
+        // Bloqueio (ex.: fechamento incerto/recusado/divergente) não é avanço: não confirma nem zera tentativas.
+        const why = `decisão bloqueada após o lançamento: ${fresh.reason ?? 'sem motivo'}`;
+        if (ok) journal.uncertain(opId, why); else journal.fail(opId, why, { retryable: true });
+        return out('blocked', { reason: fresh.reason ?? null, decision: fresh });
+      }
       if (advanced(before, fresh)) {
         // Avanço real do checkpoint vence sinais textuais ou estruturados de negação/quota.
         journal.confirm(opId, { exitCode: res.exitCode, status: res.status, progressKey: progressKey(fresh), sessionId: p.sessionId, denied: p.denied || undefined });

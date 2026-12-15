@@ -8,7 +8,8 @@ import { hash, inside, normalizeText, verifyPublication } from './runtime.mjs';
 // Fechamento de etapa e persistência: único caminho que autoriza considerar
 // uma etapa concluída. O owner solicita; o runtime valida; o adaptador publica
 // e releia. Só `closed` conclui. O runtime continua o único decisor de
-// ordem/fase/etapa; aqui só se confere que `completed` ganhou a etapa pedida.
+// ordem/fase/etapa; aqui só se confere que `completed` ganhou a etapa pedida. Sem diário: a proteção contra repetir o
+// efeito é o readback do destino (reconciliação), em qualquer modo.
 //
 // Limites declarados:
 // - `evidence` é conferida ESTRUTURALMENTE pelo núcleo (`evidence_verified:false`
@@ -120,40 +121,23 @@ function validateTransition(request, current, runtime) {
   if (before) checkAuthority(request, before, proposed);
 }
 
-export async function closeStage({ request, runtime, adapter, journal, timeoutMs } = {}) {
-  let warning = null;
-  const warn = text => { if (text) warning = warning ? `${warning}; ${text}` : text; };
+export async function closeStage({ request, runtime, adapter, timeoutMs } = {}) {
   const evidenceVerified = adapter?.verifiesEvidence === true;
-  const result = (status, extra = {}) => ({ status, evidence_verified: evidenceVerified, ...extra, ...(warning ? { journal_warning: warning } : {}) });
+  const result = (status, extra = {}) => ({ status, evidence_verified: evidenceVerified, ...extra });
   try { validateRequest(request); runtime.validateState(request.proposedState); }
   catch (error) { return result('refused', { reason: message(error) }); }
   const proposed = request.proposedState;
-  const target = hash(canonical(proposed));
-  const execution = request.execution ?? 'closer';
-  const unit = request.unit;
-  const attempt = async (method, ...args) => { try { return await journal[method](...args); } catch (error) { warn(`${method}: ${message(error)}`); return undefined; } };
 
   let current;
   try { current = await adapter.read(); }
   catch (error) { return result('uncertain', { reason: `Destino ilegível: ${message(error)}` }); }
 
-  // Operações incertas desta mesma proposta são reconciliadas pelo que o destino mostra agora.
-  const reconcileJournal = async (outcome, evidenceOf) => {
-    if (!journal) return;
-    let ops = [];
-    try { ops = journal.pendingOps(unit).filter(op => op.status === 'uncertain' && op.detail?.target === target); }
-    catch (error) { warn(`pendingOps: ${message(error)}`); }
-    for (const op of ops) await attempt('resolve', op.id, outcome, evidenceOf);
-  };
-
   // Reconciliação: o destino já tem o estado proposto (tentativa anterior incerta).
   if (current.state && canonical(current.state) === canonical(proposed)) {
     let alignError;
     try { await adapter.align?.(); } catch (error) { alignError = message(error); }
-    await reconcileJournal('confirmed', { reconciled: true, revision: current.revision });
     return result('closed', { revision: current.revision, state: current.state, reconciled: true, ...(alignError ? { align_error: alignError } : {}) });
   }
-  await reconcileJournal('failed', { reconciled: true, remote_revision: current.revision ?? null, note: 'destino não contém a proposta' });
 
   try {
     if (request.expectedRevision !== current.revision) throw new Error(`expectedRevision desatualizada (destino em ${current.revision}).`);
@@ -161,34 +145,21 @@ export async function closeStage({ request, runtime, adapter, journal, timeoutMs
     await adapter.verifyScope(request.manifest, proposed, request.evidence);
   } catch (error) { return result('refused', { reason: message(error) }); }
 
-  let operation = null;
-  if (journal) {
-    try {
-      operation = await journal.begin({ execution, unit, revision: request.expectedRevision ?? 'none', kind: requestKind(request),
-        detail: { stages: requestKind(request) === 'update' ? null : requestStages(request), target, evidence: request.evidence } });
-    } catch (error) { return result('refused', { reason: `Diário indisponível antes do efeito: ${message(error)}` }); }
-  }
-  const record = (method, value) => operation == null ? undefined : attempt(method, operation, value);
-
   try { await withTimeout(Promise.resolve().then(() => adapter.publish(proposed, request.manifest)), timeoutMs); }
   catch (error) {
     const kind = ['refused', 'diverged'].includes(error?.kind) ? error.kind : 'uncertain';
-    await record(kind === 'uncertain' ? 'uncertain' : 'fail', message(error));
     return result(kind, { reason: message(error) });
   }
 
   let readback;
   try { readback = await adapter.readback(); }
   catch (error) {
-    await record('uncertain', `Releitura falhou: ${message(error)}`);
     return result('uncertain', { reason: `Releitura falhou: ${message(error)}` });
   }
   if (readback.state && canonical(readback.state) === canonical(proposed)) {
-    await record('confirm', { revision: readback.revision });
     return result('closed', { revision: readback.revision, state: readback.state });
   }
   const changed = readback.revision !== current.revision;
-  await record(changed ? 'fail' : 'uncertain', 'Releitura não confere com o estado proposto.');
   return result(changed ? 'diverged' : 'uncertain', { reason: 'Releitura não confere com o estado proposto; nada concluído.', revision: readback.revision });
 }
 
