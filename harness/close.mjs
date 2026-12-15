@@ -28,7 +28,12 @@ const stable = value => Array.isArray(value) ? value.map(stable)
   : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])])) : value;
 export const canonical = value => JSON.stringify(stable(value));
 export const serializeCheckpoint = state => `${JSON.stringify(state, null, 2)}\n`;
+// Identidade única da unidade (`provider:repository:itemId:unit`); consumidores devem importá-la, não reimplementá-la.
 export const canonicalUnit = state => `${state.work_item.provider}:${state.work_item.repository}:${state.work_item.id}:${state.unit}`;
+
+// Revisão de um estado = hash do checkpoint serializado. Coincide com a revisão lida do remoto (hash do arquivo bruto)
+// quando o arquivo foi gravado por `serializeCheckpoint`; arquivo editado à mão diverge e conta como revisão alterada.
+export const revisionOfState = state => hash(serializeCheckpoint(state));
 
 // Hash do conteúdo com CRLF normalizado para LF (binários, com NUL, ficam intactos).
 export function hashContent(buffer) {
@@ -241,7 +246,7 @@ export function gitAdapter({ repo, remote = 'origin', branch, checkpointPath, ex
       if (existsSync(absolute) && statSync(absolute).isDirectory()) throw new Error(`Manifesto exige arquivos, não diretório: ${path}`);
     }
     const entry = manifest.files.find(file => file.path === checkpointPath);
-    if (!entry || entry.hash !== hash(serializeCheckpoint(state))) throw new Error('Manifesto não autoriza o checkpoint proposto neste caminho.');
+    if (!entry || entry.hash !== revisionOfState(state)) throw new Error('Manifesto não autoriza o checkpoint proposto neste caminho.');
     if ((await run(['rev-parse', 'HEAD'])).trim() !== manifest.delivery?.head_commit) throw new Error('HEAD local mudou desde a revisão do escopo.');
     if (evidence) await verifyEvidence(evidence, manifest);
   }

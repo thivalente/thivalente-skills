@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { canonical, hashContent as contentHash } from './close.mjs';
+import { canonical, hashContent } from './close.mjs';
 
+// Estado: DISPONÍVEL no pacote, mas AINDA NÃO LIGADO a coordenador nem a script de projeto (o MotionHub segue com
+// `uc-evidence.mjs`); substituí-lo pelo recibo é decisão humana pendente.
+// Hash de conteúdo (CRLF normalizado para LF) e serialização estável vêm de close.mjs.
 // Executor de comando de teste que produz recibo. O recibo registra o que foi executado e
 // com quais entradas; o hash sozinho nunca comprova sucesso (ver verifyReceipt).
 
@@ -10,10 +13,6 @@ export const RESULTS = ['passed', 'failed', 'timeout', 'cancelled', 'pending', '
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const posix = path => path.replace(/\\/g, '/');
-
-// Hash (conteúdo com CRLF normalizado para LF) e serialização estável são os de close.mjs.
-export const hashContent = contentHash;
-export const stableStringify = canonical;
 
 export const commandLine = (command, args = []) => [command, ...args].join(' ');
 
@@ -90,7 +89,7 @@ export function evaluate({ status, exitCode, stdout = '', stderr = '', expect = 
 
 function finalize(body) {
   const receipt = { ...body };
-  receipt.digest = sha256(stableStringify(body));
+  receipt.digest = sha256(canonical(body));
   return receipt;
 }
 
@@ -134,7 +133,7 @@ export async function runTest(options) {
   const verdict = evaluate({ ...run, expect });
   // As entradas são conferidas de novo DEPOIS da execução: mudança durante a execução nunca é aprovada.
   const after = hashInputs(inputs, cwd, receiptPath).inputs;
-  const changed = stableStringify(after) !== stableStringify(common.inputs);
+  const changed = canonical(after) !== canonical(common.inputs);
   return finalize({
     ...common,
     ...verdict,
@@ -155,7 +154,7 @@ const toMap = current => Array.isArray(current)
 export function verifyReceipt(receipt, currentInputs, env = {}) {
   const invalidated = [];
   const { digest, ...body } = receipt ?? {};
-  if (!receipt || digest !== sha256(stableStringify(body)))
+  if (!receipt || digest !== sha256(canonical(body)))
     invalidated.push({ kind: 'integrity', name: 'receipt', reason: 'integrity_failed' });
   if (!RESULTS.includes(receipt?.result))
     invalidated.push({ kind: 'integrity', name: 'result', reason: 'integrity_failed' });

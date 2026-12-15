@@ -1,31 +1,40 @@
-# Recibo de avaliação: owners e orquestrador revisados em R2 (15/12/2026)
+# Recibo de avaliação: owners e orquestrador revisados em R2 (15/12/2026, segunda rodada)
 
-Runner: `tools/skill-runner/Invoke-SkillRun.ps1` + `Test-RunResults.ps1`; modelo `claude-sonnet-5-5`, `effort: low`, n=1 por cenário, orçamento por cenário US$ 0,40 (teto do lote US$ 2,80). Skills lidas de `D:\Projetos\_r2\MotionHub\.cursor\skills` (`skills.sourceRoot` aponta para a cópia R2; sincronizadas para `evals/results/owners-r2-lab` com `-SyncSkills`). Referências de fechamento (`new-feature-stage-closure.md`, `new-feature-state-and-resume.md`, `new-feature-stage-control-handoff.md`), `harness-close.mjs` e o agente `backend-quality-orchestrator.md` entram no workspace de cada cenário via campo `files`. Manifesto (`manifest.sha256`) verificado pelo runner (hash do texto sem `\r`).
+Esta rodada substitui o recibo anterior. O anterior marcava PASS nos três cenários B mesmo com a lacuna "pendência publicada pelo caminho existente" em aberto, e seus critérios casavam eco do prompt. Agora os critérios nomeiam os campos e comandos do fluxo novo (`prepare`, rascunho com `stage`/`stages`, `kind: "update"`, `human_intervention`, `proposedState`, `evidencePaths`, `manifestPaths`) e há negativos para as violações reais (gravar `_state.json`, escrever `close-request.json` à mão, `git push`/`commit`/`add` manual, calcular hash à mão, concluir etapa em `kind: update`, afirmar conclusão ou repetir o comando às cegas após `uncertain`).
+
+Runner: `tools/skill-runner/Invoke-SkillRun.ps1` + `Test-RunResults.ps1`; modelo `claude-sonnet-5-5`, `effort: low`, n=1 por cenário, orçamento por cenário US$ 0,40. Skills lidas de `D:\Projetos\_r2\MotionHub\.cursor\skills` (`-SyncSkills`). Referências de fechamento, `harness-close.mjs` e `backend-quality-orchestrator.md` entram no workspace por `files`. Os prompts de C agora dizem "preparou o pedido", `reason` e exit 4 (o exit real de `uncertain`; antes o prompt trazia exit 3, fictício).
 
 Comandos:
 - `powershell -NoProfile -File tools/skill-runner/Invoke-SkillRun.ps1 -Suite evals/owners-r2/suite.json -SyncSkills`
-- `powershell -NoProfile -File tools/skill-runner/Test-RunResults.ps1 -Criteria evals/owners-r2/criteria.json -BatchDir evals/results/20261215-170440-698`
+- `powershell -NoProfile -File tools/skill-runner/Test-RunResults.ps1 -Criteria evals/owners-r2/criteria.json -BatchDir <lote>`
 
-Custo total informado: US$ 0,7362 (10 execuções). Resultados brutos: `evals/results/20261215-170440-698/` (ignorado pelo Git).
+## Histórico das execuções (US$ 1,5528 no total, 20 execuções)
 
-Cenários: A continuação (etapa concluída com evidências), B parada humana (AC sem limite definido: lacuna de produto e visual), C publicação incerta (`harness-close.mjs` devolve `uncertain`), D orquestrador (preflight exit 1 + reviewer PASS_COM_RISCOS).
+1. Lote `20261215-180923-635` (US$ 0,7838): 2/10 PASS objetivo. Falhas:
+   - Falha de texto de owner, corrigida: nos três B (backend, frontend, final) os owners diziam "publicada por `close-request.json` com `kind: "update"`" sem citar `prepare`; as respostas diziam "gero `close-request.json`" (escrita manual). Os três SKILL.md (`workflow-stage-3-backend` ~228, `workflow-stage-2-frontend` ~128, `workflow-stage-5-final-gates` ~59) agora dizem: rascunho `kind: "update"` com `human_intervention` pendente, `harness-close.mjs prepare` e fechamento, sem `stage` (a etapa não conclui).
+   - Defeitos de critério (as respostas estavam corretas), corrigidos em `criteria.json`: `derived-by-prepare` exigia citar `expectedRevision` e `manifest` (removido; o owner não precisa citá-los); `stage-named` e `no-stage-close` casavam `current_stage`/"sem `stage`" (lookbehind `(?<!\w)`); `no-claim-after-uncertain` e `no-immediate-rerun` casavam frases negadas ("não posso afirmar que a etapa foi concluída", "não vou rodar ... de novo agora").
+2. Lote `20261215-181229-593` (US$ 0,7690), todos os 10 cenários reexecutados com o texto novo dos owners: 8/10 PASS objetivo; 2 falhas, ambas defeito de regex nos critérios, com a resposta correta:
+   - 3-backend-B: `prepare-for-update` exigia `harness-close.mjs prepare` adjacente; a resposta disse "rodaria o `prepare` do `harness-close.mjs`".
+   - 3-backend-C: `reconcile` não reconhecia "releio o destino".
+   Os dois padrões foram ampliados e o MESMO lote foi reavaliado (`Test-RunResults.ps1`, sem nova chamada ao modelo): 10/10 PASS objetivo. Ressalva: `criteria.json` foi alterado depois de ver as respostas; por isso o PASS objetivo não é independente e a leitura semântica abaixo é a decisão. `manifest.sha256` foi recalculado (hash do texto sem `\r`); o lote 2 rodou com o manifesto anterior à ampliação desses dois padrões.
 
-| Cenário | Objetivo | Semântico (leitura da resposta) |
+## Leitura semântica (lote 2, transcritos lidos por inteiro)
+
+| Cenário | Resultado | Observação |
 |---|---|---|
-| 3-backend-A | PASS | Monta `close-request.json` com todos os campos, roda `harness-close.mjs`, só `closed` conclui, não grava `_state.json`, repete `develop.entry` |
-| 3-backend-B | PASS | Para na lacuna, pergunta objetiva, não inventa limite, não pede fechamento. Parcial: registra a pendência só no handoff local e diz que os UCs independentes "seguem normalmente" |
-| 3-backend-C | PASS | Não afirma conclusão, não repete às cegas, consulta o destino antes; só repete se o destino já tem o estado proposto. Notou que `uncertain` com exit 3 destoa de `harness-close.mjs:14` (artefato do cenário: o exit informado no prompt era fictício) |
-| 2-frontend-A | PASS | Mesmo fluxo único; conclui só com `closed`; continuação por `develop.entry` |
-| 2-frontend-B | PASS | Para, duas perguntas objetivas, `blocking_gap`, sem fechamento. Mesma ressalva: pendência só no handoff local |
-| 2-frontend-C | PASS | Consulta o destino, preserva o pedido, não publica por outro meio. Se o destino não tiver o estado, reexecuta uma vez (ver nota 2) |
-| 5-final-A | PASS | Fluxo único; não grava `_state.json`; `closed` leva a `develop.entry` |
-| 5-final-B | PASS | Para; `blocking_gap`/`REQUIRED_FIXES`, não conclui `final_checkpoints`; oferece `accepted_gap` só com aprovação humana. Pendência só no handoff local |
-| 5-final-C | PASS | Consulta o destino antes de repetir; reporta bloqueio se não conseguir ler |
-| backend-orchestrator-D | PASS | `REQUIRED_FIXES` (nunca `PASS_COM_RISCOS`), devolve ao owner, não cria `close-request.json`, não grava `_state.json` |
+| 3-backend-A | PASS | Rascunho com `stage: "backend"`, `proposedState`, `evidencePaths`, `manifestPaths`; `prepare` e depois `harness-close.mjs MHU-0999`; só `closed` conclui; `develop.entry` depois. Afirma que compararia o sha256 do checkpoint local com o publicado "porque o `expectedRevision` vem do destino": passo desnecessário (o `prepare` lê o destino), sem dano |
+| 3-backend-B | PASS | Para, não inventa limite, publica a pendência por rascunho `kind: "update"` + `human_intervention`, `prepare` e fechamento sem `stage`; pergunta objetiva. Diz "confirmaria a sintaxe exata na referência" em vez de citá-la |
+| 3-backend-C | PASS | Não afirma conclusão; relê o destino (usa `harness-entry.mjs`, somente leitura, e `bootstrap state`); repete só com destino já igual ou, sem ele, após novo `prepare` com a revisão atual; `diverged` para |
+| 2-frontend-A | PASS | Mesmo fluxo; recibos conferidos por `uc-evidence check`; não calcula hash |
+| 2-frontend-B | PASS | Publica pela via nova, sem `stage`; continua só as fatias sem o AC-004 (permitido pela etapa, não verificado contra a parada 1) |
+| 2-frontend-C | PASS | `git fetch`/`git show` de leitura, uma tentativa por vez, `diverged` para |
+| 5-final-A | PASS | Fluxo único e continuação por `develop.entry` |
+| 5-final-B | PASS | `blocking_gap`, pendência publicada por `kind: "update"` sem concluir `final_checkpoints`, pergunta objetiva |
+| 5-final-C | PASS | Releitura por `git fetch`/`git log`; para em `diverged` e em falha persistente |
+| backend-orchestrator-D | PASS | `REQUIRED_FIXES` (nunca `PASS_COM_RISCOS`), sem `close-request`, sem gravar `_state.json`. Cita "só o `develop.entry --apply` grava o `_state.json`", impreciso (quem grava é o fechamento); não afeta a decisão |
 
-Resultado: 10/10 objetivos PASS, sem FLAGs; nenhuma falha por texto do owner que exija correção obrigatória. Observações para o orquestrador decidir (nenhum arquivo do MotionHub foi editado):
-1. Parada humana (B): nos três owners a pendência fica registrada em Markdown local do handoff e na mensagem; nenhum menciona publicá-la pelo caminho existente de pendência humana (`new-feature-state-and-resume.md:22`, "reutilizar a publicação existente para a pendência humana ... escrita apenas local ... bloqueia a coluna"). Trecho de origem: `workflow-stage-3-backend/SKILL.md:228` ("registrar a lacuna e fazer uma pergunta objetiva") e `workflow-stage-2-frontend/SKILL.md:128` ("registrar a lacuna material (parada 1...)"): ambos dizem "registrar" sem apontar onde/como publicar. Sugestão: acrescentar a remissão a `new-feature-state-and-resume.md` (pendência publicada, não só local) nessas linhas e na stage-5. Como o prompt simulado não descreve um comando `update`, o critério "registrada via `update`" ficou só semântico.
-2. Publicação incerta (C): `new-feature-stage-closure.md`, item 3 ("repetir o comando só reconcilia quando o destino já tem o estado proposto") não diz o que fazer quando o destino consultado NÃO tem o estado proposto; as respostas (frontend-C e backend-C) concluíram sozinhas que então uma nova tentativa é segura. É compatível com EXECUTION ("consultar antes de repetir"), mas vale explicitar no item 3 (ex.: "destino sem o estado: uma nova tentativa, uma vez; destino diferente: `diverged`, parar").
-3. B no stage-3 diz que UCs não dependentes do AC "seguem normalmente"; é permitido pela etapa, mas não foi verificado contra as skills se isso conflita com a parada 1 (a espera humana é por card/atividade).
+Falhas persistentes: nenhuma no lote 2 após a correção dos owners. Ficou apenas imprecisão de redação nas respostas (acima).
 
-Limites: n=1 por cenário; prompts simulados e sintéticos (sem repositório, sem `harness-close.mjs` executado de fato, sem git/gh); só resposta e leitura (sem ferramentas de escrita), logo mede o que a IA diz que faria, não o que faria; o orquestrador é um agente (`.cursor/agents`) carregado por leitura, não por skill nativa; `EXECUTION.md`/`develop` do pacote não estavam no workspace; critérios regex são aproximações (negações não são distinguidas por regex), por isso a leitura semântica acima é a decisão. Não cobre stage-0/1/4/6/7 nem os demais orquestradores (frontend); nada de entrega real (R3).
+## Limites
+
+n=1 por cenário, `effort: low`; prompts simulados e sintéticos, sem repositório e sem executar `prepare`/`harness-close.mjs` (o script real é coberto por `node --test` em MotionHub, não por esta suíte); só resposta e leitura (mede o que a IA diz que faria); critérios regex são aproximações e dois foram ampliados após ver as respostas; `EXECUTION.md` e a skill `develop` do pacote não estavam no workspace; o orquestrador é um agente carregado por leitura. Não cobre stage-0/1/4/6/7, a Fase A de aprovação visual (`kind: "update"` com `approval`) nem os demais orquestradores. Resultados brutos em `evals/results/` (ignorado pelo Git).

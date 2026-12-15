@@ -8,15 +8,16 @@
 // nem de tokens. Turnos, tokens e custo são apenas OBSERVADOS (parse) e acumulados no diário; o teto
 // efetivo por lançamento é o tempo (perLaunch.timeoutMs) e o cumulativo é lançamentos/tempo/custo informado.
 import { createHash } from 'node:crypto';
-import { hash } from './runtime.mjs';
-import { serializeCheckpoint } from './close.mjs';
+import { revisionOfState } from './close.mjs';
 
 export const DEFAULT_LIMITS = { maxLaunches: 10, maxMs: 2 * 60 * 60 * 1000, maxAttemptsNoProgress: 2, quotaBackoffMs: 15 * 60 * 1000,
   perLaunch: { timeoutMs: 30 * 60 * 1000 } };
 const PROCESS_STARTED_AT = Date.now() - Math.round(process.uptime() * 1000);
 
-// Revisão do checkpoint = hash do conteúdo serializado (mesmo cálculo de close.mjs); sem estado, 'sem-checkpoint'.
-const defaultRevisionOf = (entry) => (entry?.state ? hash(serializeCheckpoint(entry.state)) : 'sem-checkpoint');
+// Revisão do coordenador = hash do checkpoint serializado (`revisionOfState`). A de close.mjs é o hash do arquivo remoto
+// bruto; coincidem quando o arquivo foi gravado por `serializeCheckpoint`. Arquivo editado à mão diverge e é tratado
+// como revisão alterada. Sem estado, 'sem-checkpoint'.
+const defaultRevisionOf = (entry) => (entry?.state ? revisionOfState(entry.state) : 'sem-checkpoint');
 
 // Traduz o resultado REAL de executeDevelop/runDevelopChain ({outcome, session:{entry, route}, wait_for}) para o formato
 // que o coordenador consome. Concluído = outcome 'stopped' com route.activity 'done'; 'interrupted' vira 'stopped'.
@@ -39,9 +40,9 @@ export function normalizeDecision(real, { unit, revisionOf = defaultRevisionOf }
   };
 }
 
-const revisionOf = (d) => String(d?.entry?.revision ?? d?.entry?.checkpoint_revision ?? 'sem-revisao');
+const revisionOf = (d) => String(d.entry.revision);
 // Etapas concluídas + etapa atual + fase: o que mede avanço (a revisão sozinha pode mudar por edição humana).
-const stageOf = (d) => JSON.stringify([d?.entry?.completed ?? [], d?.entry?.next ?? d?.entry?.current_stage ?? d?.route?.activity ?? null, d?.entry?.phase ?? null]);
+const stageOf = (d) => JSON.stringify([d?.entry?.completed ?? [], d?.entry?.next ?? null, d?.entry?.phase ?? null]);
 export const progressKey = (d) => createHash('sha256').update(`${stageOf(d)}|${revisionOf(d)}`).digest('hex');
 const advanced = (before, now) => now.outcome === 'done' || stageOf(now) !== before;
 

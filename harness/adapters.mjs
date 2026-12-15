@@ -27,6 +27,7 @@ export const claudeAdapter = {
     const tools = permission.allowedTools ?? ['Read', 'Glob', 'Grep', 'Edit', 'Write'];
     const args = ['-p', '--output-format', 'json', '--permission-mode', permission.mode ?? 'dontAsk',
       '--permission-prompts', 'none', '--allowedTools', tools.join(',')];
+    if (permission.disallowedTools?.length) args.push('--disallowedTools', permission.disallowedTools.join(','));
     if (limits.maxBudgetUsd > 0) args.push('--max-budget-usd', String(limits.maxBudgetUsd));
     if (sessionId) args.push('--resume', sessionId);
     return { command: 'claude', args, env: {}, input: prompt };

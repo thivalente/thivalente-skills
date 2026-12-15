@@ -2,7 +2,7 @@
 // reservas, orçamento operacional, suspensões e recibos, ligados à identidade da unidade
 // (`provider:repository:itemId[:unit]`) e à revisão esperada do checkpoint. Nunca guarda
 // fase/etapa nem decide a próxima atividade: o checkpoint publicado é a única autoridade.
-// Exige Node >= 22.5 (módulo embutido `node:sqlite`); sem dependências npm.
+// Exige Node >= 22.13 (módulo embutido `node:sqlite`; em 22.5-22.12 exigia --experimental-sqlite); sem dependências npm.
 // Localização do arquivo: decidida por quem chama. Sugestão (não implementada aqui):
 // `~/.agents/harness/journal.sqlite`, única por usuário/instalação.
 // Ausência de diário ou de registro NUNCA autoriza nada; quem chama suspende a unidade.
@@ -40,7 +40,14 @@ const need = (cond, msg) => { if (!cond) throw new Error(msg); };
 const text = (v) => (v == null ? null : typeof v === 'string' ? v : v instanceof Error ? v.message : JSON.stringify(v));
 const owner = (p, s) => (p == null ? null : { pid: p, startedAtMs: s });
 
-export function openJournal(path, { now = Date.now, id = randomUUID } = {}) {
+export const MIN_NODE = [22, 13];
+export function assertNodeVersion(version = process.versions.node) {
+  const [maj, min] = String(version).split('.').map(Number);
+  need(maj > MIN_NODE[0] || (maj === MIN_NODE[0] && min >= MIN_NODE[1]), `diário: exige Node >= ${MIN_NODE.join('.')} (encontrado ${version}); sem isso o módulo node:sqlite não está disponível`);
+}
+
+export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion } = {}) {
+  assertNodeVersion(nodeVersion);
   const db = new DatabaseSync(path);
   db.exec('PRAGMA busy_timeout = 5000');
   try {
