@@ -10,7 +10,7 @@ Each skill lives in its own folder:
 
 ## Available skills
 
-- **[develop](skills/develop/README.md)** — unique `/develop <CARD>` entry: recover state, refine when needed, prototype the mocked frontend, wait for visual approval.
+- **[develop](skills/develop/README.md)** — unique `/develop <CARD>` entry: instructs the AI to execute the activity the runtime indicates and return to the entry; lifecycle and stops belong to the checkpoint and EXECUTION.
 
 - **[feature-refinement](skills/feature-refinement/README.md)** — evidence-based functional refinement with optional skill composition and configurable delivery.
 
