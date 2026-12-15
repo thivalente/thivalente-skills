@@ -4,7 +4,7 @@
 // fase/etapa nem decide a próxima atividade: o checkpoint publicado é a única autoridade.
 // Exige Node >= 22.13 (módulo embutido `node:sqlite`; em 22.5-22.12 exigia --experimental-sqlite); sem dependências npm.
 // Localização do arquivo: decidida por quem chama. Sugestão (não implementada aqui):
-// `~/.agents/harness/journal.sqlite`, única por usuário/instalação.
+// `<home>/.agents/harness/journal.sqlite`, única por usuário/instalação.
 // Ausência de diário ou de registro NUNCA autoriza nada; quem chama suspende a unidade.
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';

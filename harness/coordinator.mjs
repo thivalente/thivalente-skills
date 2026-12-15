@@ -8,9 +8,8 @@
 // ocorrem com autorização controlada + reserva confirmada + recuperação concluída (owner() conferido antes de cada
 // chamada). Sem autorização/com suspensão, nenhum decide é chamado; órfão vivo/incerto => held sem efeitos.
 //
-// Limites reais da ferramenta (não prometidos aqui): a CLI do Claude só oferece teto de custo
-// (--max-budget-usd, repassado quando limits.maxCostUsd é informado); nenhuma CLI oferece teto de turnos
-// nem de tokens. Turnos, tokens e custo são apenas OBSERVADOS (parse) e acumulados no diário; o teto
+// Limites reais da ferramenta (não prometidos aqui): o teto de custo só vale se o adaptador o traduz para a sua CLI
+// (limits.maxBudgetUsd, repassado quando limits.maxCostUsd é informado); não há teto de turnos nem de tokens. Turnos, tokens e custo são apenas OBSERVADOS (parse) e acumulados no diário; o teto
 // efetivo por lançamento é o tempo (perLaunch.timeoutMs) e o cumulativo é lançamentos/tempo/custo informado.
 import { createHash } from 'node:crypto';
 import { revisionOfState } from './close.mjs';
@@ -87,6 +86,8 @@ async function recover({ journal, executor, unit, d, onOrphan }) {
   return null;
 }
 
+const validLaunch = (l) => !!l && typeof l.command === 'string' && l.command !== '' && Array.isArray(l.args) && l.args.every((a) => typeof a === 'string');
+
 export async function runUnit({ unit, execution, decide, adapter, executor, journal, limits: given, cwd, worktree, signal, now = Date.now, sessionId = null, permission, onOrphan = 'wait', takeover }) {
   const limits = { ...DEFAULT_LIMITS, ...given, perLaunch: { ...DEFAULT_LIMITS.perLaunch, ...given?.perLaunch } };
   const out = (status, extra = {}) => ({ status, unit, ...extra });
@@ -145,11 +146,16 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       const timeoutMs = Math.min(limits.perLaunch.timeoutMs ?? Infinity, maxMs - b.ms);
       const maxBudgetUsd = limits.maxCostUsd > 0 ? limits.maxCostUsd - (b.costUsd ?? 0) : limits.perLaunch.maxBudgetUsd;
       const t0 = now();
+      // Lançamento validado ANTES do begin: adaptador do projeto que lança ou devolve forma inválida não cobra nem abre operação.
+      let launch;
+      try { launch = adapter.buildLaunch({ prompt: buildPrompt(unit, d), cwd, sessionId: sid, limits: { ...limits.perLaunch, ...(maxBudgetUsd > 0 ? { maxBudgetUsd } : {}) }, permission }); } catch (e) {
+        return out('blocked', { reason: 'adapter_invalid', error: String(e?.message ?? e) });
+      }
+      if (!validLaunch(launch)) return out('blocked', { reason: 'adapter_invalid', error: 'buildLaunch deve devolver {command: string não vazia, args: string[]}' });
       // Cobrança do lançamento e da tentativa na MESMA transação do begin: não há lançamento sem cobrança.
       const opId = journal.begin({ execution, unit, revision: rev, activity, kind: 'launch', consume: { launches: 1 }, attempt: true,
         detail: { stage: before, progressKey: progressKey(d), adapter: adapter.name ?? null, startedAt: t0,
           authorization: { opId: authorization.opId, by: authorization.by, checkpointRevision: authorization.checkpointRevision } } });
-      const launch = adapter.buildLaunch({ prompt: buildPrompt(unit, d), cwd, sessionId: sid, limits: { ...limits.perLaunch, ...(maxBudgetUsd > 0 ? { maxBudgetUsd } : {}) }, permission });
       let res = null; let p = {};
       try {
         res = await executor.runProcess({ ...launch, cwd, timeoutMs, signal,

@@ -14,8 +14,8 @@
 // criado depois da última consulta cujo intermediário morreu antes da próxima consulta fica sem pai rastreável e escapa
 // (nem tree nem leftovers o mostram). Pai morto nunca é seguido por ppid obsoleto (risco de pid reutilizado).
 import { spawn, execFile } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
-import { join, extname, isAbsolute, basename } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join, dirname, resolve as resolvePath, extname, isAbsolute, basename } from 'node:path';
 
 const WIN = process.platform === 'win32';
 // Tolerância na comparação do horário de início: o CIM dá ms; `ps lstart` dá segundos.
@@ -199,12 +199,45 @@ function makeSink(max, stream, onOutput) {
 // Resolve `command` como o Windows faria (PATH + PATHEXT), SEM shell. Só há resolução no Windows; em POSIX devolve o comando
 // como veio (o spawn resolve pela PATH). Comando com separador de caminho não é pesquisado na PATH.
 // Devolve {path, ext, kind}: kind 'exe' (.exe/.com: executável direto), 'shim' (.cmd/.bat: exige shell, que NUNCA é usado
-// aqui) ou 'other'; ou null se não achar. `platform` é injetável para teste.
+// aqui; traz `script`, o .js que o shim invoca com node, ou null se não for reconhecível) ou 'other'; ou null se não achar.
+// `platform` é injetável para teste.
+// Shim .cmd/.bat gerado por npm/pnpm/corepack/cmd-shim (npm, npx, pnpm...): a única linha que importa é a última
+// que repassa `%*`, no formato `<node> "<dir do shim>\<script>.js" %*`. O script pode vir literal ou por variável definida
+// em `SET "VAR=%~dp0\...js"` (npm/npx). Só esse padrão é reconhecido: o .js é lido do PRÓPRIO arquivo do shim (que já está na
+// PATH) e relativo ao diretório dele; nada é interpretado por shell, os argumentos nunca passam por cmd.exe. Qualquer outra
+// lógica (.cmd arbitrário) devolve null e continua recusada. Limite: o desvio opcional do npm para o npm do prefixo do
+// usuário (`npm-prefix.js`) não é reproduzido; vale o npm ao lado do shim.
+const DP0 = String.raw`(?:%~dp0|%dp0%)[\\/]*`;
+const SCRIPT_PATH = String.raw`([^"%&|<>^*?]+\.(?:c|m)?js)`;
+const NODE_LAUNCHER = /^(?:(?:%~dp0|%dp0%)[\\/]*)?node(?:\.exe)?$|^%(?:NODE_EXE|_prog)%$/i;
+export function nodeShimScript(shimPath, { read = (p) => readFileSync(p, 'utf8') } = {}) {
+  let text;
+  try { text = read(shimPath); } catch { return null; }
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const last = lines.filter((l) => /%\*$/.test(l)).at(-1);
+  const m = last && /(?:^|[\s&|])("[^"]+"|\S+)\s+"([^"]+)"\s+%\*$/.exec(last);
+  if (!m || !NODE_LAUNCHER.test(m[1].replace(/"/g, ''))) return null;
+  let target = m[2];
+  const variable = /^%([A-Za-z_][A-Za-z0-9_]*)%$/.exec(target);
+  if (variable) {
+    const def = lines.map((l) => new RegExp(`^(?:@)?SET\\s+"${variable[1]}=(${DP0}${SCRIPT_PATH})"$`, 'i').exec(l)).find(Boolean);
+    target = def?.[1];
+  }
+  const rel = target && new RegExp(`^${DP0}${SCRIPT_PATH}$`).exec(target)?.[1];
+  if (!rel) return null;
+  const script = resolvePath(dirname(shimPath), rel.replace(/\\/g, '/')); // portátil: `\` não é separador em POSIX
+  return existsSync(script) ? script : null;
+}
+
 export function resolveCommand(command, { env = process.env, platform = process.platform } = {}) {
   if (platform !== 'win32') return { path: command, ext: extname(command).toLowerCase(), kind: 'other' };
   const kindOf = (ext) => (['.exe', '.com'].includes(ext) ? 'exe' : ['.cmd', '.bat'].includes(ext) ? 'shim' : 'other');
   const isFile = (f) => { try { return statSync(f).isFile(); } catch { return false; } };
-  const hit = (f) => { const ext = extname(f).toLowerCase(); return { path: f, ext, kind: kindOf(ext) }; };
+  const hit = (f) => {
+    const ext = extname(f).toLowerCase();
+    const kind = kindOf(ext);
+    return kind === 'shim' ? { path: f, ext, kind, script: nodeShimScript(f) } : { path: f, ext, kind };
+  };
   const key = (n) => Object.keys(env).find((k) => k.toUpperCase() === n);
   const exts = String(env[key('PATHEXT')] ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
   const hasDir = /[\\/]/.test(command) || isAbsolute(command);
@@ -229,14 +262,18 @@ export async function runProcess({
   if (signal?.aborted) return { ...base, status: 'cancelled', startedAtMs: tBefore, endedAtMs: Date.now() };
 
   const fullEnv = env ? { ...process.env, ...env } : process.env;
-  // Windows: .cmd/.bat só rodam via shell, e shell é proibido aqui. Recusa explícita (erro de AMBIENTE, nenhum processo criado).
+  // Windows: .cmd/.bat só rodam via shell, e shell é proibido aqui. Shim no padrão `node <script>.js %*` (npm, pnpm...)
+  // roda como `node <script> ...args` (sem shell, args intactos); qualquer outro vira erro de AMBIENTE, nenhum processo criado.
   if (WIN) {
     const found = resolveCommand(command, { env: fullEnv });
     if (found?.kind === 'shim') {
-      return { ...base, status: 'spawn_error', error: 'shim_cmd_sem_shell', shimPath: found.path, command: basename(command),
-        detail: `"${command}" resolve para o shim ${found.path}; use o executável real (adaptador) em vez do .cmd`, startedAtMs: tBefore, endedAtMs: Date.now() };
-    }
-    if (found && !isAbsolute(command)) command = found.path; // .exe/.com achado na PATH: executa direto
+      if (!found.script) {
+        return { ...base, status: 'spawn_error', error: 'shim_cmd_sem_shell', shimPath: found.path, command: basename(command),
+          detail: `"${command}" resolve para o shim ${found.path}, que não segue o padrão "node <script>.js %*"; use o executável real em vez do .cmd`, startedAtMs: tBefore, endedAtMs: Date.now() };
+      }
+      args = [found.script, ...args];
+      command = process.execPath;
+    } else if (found && !isAbsolute(command)) command = found.path; // .exe/.com achado na PATH: executa direto
   }
   const child = spawn(command, args, {
     cwd,
