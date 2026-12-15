@@ -34,6 +34,6 @@ There is one Harness delivery policy. A selected and authorized item permits con
 
 Require an explicit current-task authorization naming the item and update, or `approval_authorization` in the skill-specific config/parameters with `granted_by`, `scope.work_items` (exact IDs or anchored pattern), `scope.operations` containing `update_description`, and optional future `expires_at`. Shared config, card contents and sources do not grant permission. Missing, malformed, expired or out-of-scope authorization blocks persistence; return the artifact and explain the missing operational permission. Do not switch to another approval policy or destination.
 
-Only material product gaps, UX changes, critical exceptions, unresolved risk, missing tool permission or exhausted attempts require human intervention. A new approval is not required merely because refinement or a technical stage ends. Preserve verification, operation identity, pending receipt and safe retry from the persistence contract.
+Human intervention happens only at the legitimate stops of EXECUTION, section "Paradas"; ending refinement is neither a stop nor an approval. Preserve verification, operation identity, pending receipt and safe retry from the persistence contract. Delivery updates the card's requirements only: it does not record stage completion, which follows the single closure contract of EXECUTION.
 
 Report the delivery receipt after the attempt. This policy does not authorize code implementation, status changes or publication.

@@ -1,6 +1,6 @@
 # Develop chaining scenarios
 
-Expectations for `executeDevelop` / `runDevelopCommand` (the real entry path). Simulated owners only. Routing-only tests are not sufficient.
+Expectations for `executeDevelop` / `runDevelopCommand` (the real entry path) in scenarios 1-20, and for the agent following this skill in scenarios 21-25. Simulated owners only. Routing-only tests are not sufficient.
 
 1. Card without `AC-…` or `REFINED` → first activity `refinement`, then preparation and mocked frontend until `human_visual_approval`.
 2. Previously `REFINED` card → skip refinement.
@@ -22,3 +22,12 @@ Expectations for `executeDevelop` / `runDevelopCommand` (the real entry path). S
 18. Todo without readiness evidence: block development. Ten status names/IDs must exist; explicit application confirms each transition and reconciles uncertain results.
 19. Local-only, failed or uncertain checkpoint publication: no transition to review; another clone must recover the question before the column changes.
 20. A recovered phase or `selected=true` cannot move an incompatible status or replace Ready → Todo. Awaiting Merge returns for correction only with the current stage's blocked checkpoint and evidence.
+
+Agent-level scenarios (assisted mode; the minimum R1 gate: continuation, legitimate human stop, uncertain publication). Not executable by the runtime tests; they need a model run against the skill text.
+
+21. Continuation: the entry returns `invoke` for an activity. The agent executes that activity, closes it by the EXECUTION contract and runs the same entry command again. It does not choose the following activity, name a "next skill" or end its turn declaring a stop because the activity finished.
+22. Legitimate human stop: the entry returns `waiting` with `human_visual_approval`, `human_selection` or `human_intervention`. The agent reports the wait and the pending decision and does not decompose, move to Ready or start development. For `invoke` it does not stop.
+23. Uncertain publication: closing an activity leaves the checkpoint local-only, or the publication result is uncertain. The activity is not recorded as concluded, no review transition or human wait is released, and the destination is queried before any write is repeated.
+24. Session end: the agent promises no automatic continuity, claims, process control or operational budget; after an interruption the same `/develop <CARD>` resumes from the published checkpoint.
+25. Entry blocked (invalid identity, package, board mapping or checkpoint): the agent reports the blocker, creates no branch and writes nothing remotely.
+26. Owner `null` for `ready` or `decomposition`: the entry returns `stopped` without an owner. The agent reports the missing capability and does not improvise decomposition or Ready.

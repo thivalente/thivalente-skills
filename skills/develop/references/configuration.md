@@ -16,7 +16,7 @@ Canonical `installation`, required full `source_revision`, `bundle_digest` when 
 - `entry`: command or script path that identifies the card, recovers the published checkpoint and prints `develop`. Default: none (block).
 - `checkpoint`: path template for the published delivery checkpoint, with `{id}` for the work-item identifier. Default: none; use the path the project's entry already publishes.
 - `profile`: optional path to board/git adapter settings (status names, branch prefixes, repository). Default: none.
-- `owners`: map of activity keys to skill names or SKILL.md paths. Unknown keys are ignored. A missing key uses the Harness default activity name (`refinement` → `feature-refinement`; others keep the activity key).
+- `owners`: map of activity keys to skill names or SKILL.md paths; `null` marks the activity as not executable (the entry reports it as stopped without an owner). Unknown keys are ignored. A missing key uses the Harness default activity name (`refinement` → `feature-refinement`; others keep the activity key).
 - `status_values`: optional map of the ten logical board keys from EXECUTION (`backlog`, `to_analyze`, `analysis`, `analysis_review`, `ready`, `todo`, `in_progress`, `human_review`, `awaiting_merge`, `done`) to board names. If absent, read them from `profile`. Project adapters may also pin the existing option IDs and must reject mismatches rather than recreate options.
 
 Owner keys: `refinement`, `project`, `frontend`, `decomposition`, `ready`, `spec`, `backend`, `e2e`, `final_checkpoints`, `manual`, `publish`.

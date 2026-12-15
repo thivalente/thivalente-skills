@@ -1,5 +1,7 @@
 # Temporary refinement handoff
 
+Working memory of this skill, not the Harness delivery checkpoint (the checkpoint is the only authority for phase, stage and completions). Any next action recorded here is informative.
+
 - Handoff schema version: 1
 - Unique session ID / requirement identity:
 - Requirement revision or content identity:

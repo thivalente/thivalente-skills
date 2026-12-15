@@ -1,11 +1,13 @@
 ---
 name: develop
-description: Unique entry to identify a work item, recover Harness state, chain refinement through mocked frontend prototyping, then decomposition and Ready after visual approval. Use when the user invokes /develop, develop <CARD>, or asks to start or resume a card without naming an intermediate command.
+description: Unique entry to identify a work item, recover Harness state and execute the activity the runtime indicates, from refinement through mocked frontend prototyping, decomposition and Ready. Use when the user invokes /develop, develop <CARD>, or asks to start or resume a card without naming an intermediate command.
 ---
 
 # Develop
 
-Coordinate one work item from a single `/develop <CARD>` invocation. Do not implement a second workflow or a full coordinator. Reuse installed skills, project configuration and existing gates. Do not start a product pilot unless the user names that card and this skill selects it.
+Single `/develop <CARD>` entry. It instructs the AI to execute the activity the runtime indicates and to return to the entry. It does not own the lifecycle: phase, stage, completions and approvals belong to the published checkpoint; the next activity and every stop belong to the runtime and EXECUTION. Reuse installed skills, project configuration and existing gates; do not implement a second workflow.
+
+This is the **assisted mode** of EXECUTION (section "Modos de execução"). The skill does not promise automatic continuity, does not control claims, processes, operational budget or cost, and does not survive the session: if the session ends, the human runs the same command again. A command that only injects text into the AI tool stays assisted.
 
 Read [configuration](references/configuration.md) before acting. Paths, owner names, checkpoint location and board status values come from the project. Do not assume a repository layout, a board column name or a stage-skill filename.
 
@@ -13,60 +15,61 @@ Read [configuration](references/configuration.md) before acting. Paths, owner na
 
 1. Load project settings from `.agents/project.json` (and the optional skill file named there). Required Harness keys: `harness.installation`, `harness.source_revision`, `harness.develop_skill`, `harness.refinement_skill`.
 2. Verify the canonical package with the command in `develop.bootstrap`. Never a same-named copy elsewhere.
-3. Accept only an identifier that matches `work_items.id_pattern`. Run the command in `develop.entry`. Discovery is read-only; when the project documents an explicit application option, use it for the named `/develop` execution after verifying the required package. That command discovers the card, recovers the published checkpoint and **coordinates** through `executeDevelop` / `runDevelopCommand`: it chooses the activity, asks the owner to run, persists, rediscovers and continues until a legitimate human stop.
-4. Read `outcome`, `wait_for`, `route` and `log`. Do not invent the next activity. Do not ask which command to run next.
+3. Accept only an identifier that matches `work_items.id_pattern`. Run the command in `develop.entry`. Discovery is read-only; when the project documents an explicit application option, use it for the named `/develop` execution after verifying the required package. The command discovers the card, recovers the published checkpoint and returns the runtime decision (`executeDevelop` / `runDevelopCommand`).
+4. Read `outcome`, `wait_for`, `route` and `log`. The activity comes only from that decision: do not choose it, infer it from a status, a handoff or a checklist, or ask which command to run next.
 
-If identity, package, board mapping or checkpoint is invalid, stop. Report the blocker. Do not create a branch or write remotely.
+An invalid identity, package, board mapping or checkpoint blocks the entry. Report the blocker; do not create a branch or write remotely.
 
-## Coordination
-
-The entry command owns the loop. A textual reading of a single `routeDevelop` result is not enough.
+## Executing the decision
 
 | `outcome` | Agent action |
 |---|---|
-| `invoke` | Load `route.invoke`, execute that owner, persist through the project checkpoint, run **the same** `develop.entry` command again. |
-| `waiting` + `human_visual_approval` | Present the mocked UI. Stop. Do not decompose, move to Ready or start development. |
-| `waiting` + `human_selection` | Stop. Ready is not Todo. |
-| `waiting` + `human_intervention` | Read the pending decision in the authoritative checkpoint. Stop until a sufficient human response. |
+| `invoke` | Load `route.invoke`, execute that activity and close it as EXECUTION defines (below), then run **the same** `develop.entry` command again. |
+| `waiting` + `human_visual_approval` | Present the mocked UI and report the wait. Do not decompose, move to Ready or start development. |
+| `waiting` + `human_selection` | Report the wait. Ready is not Todo. |
+| `waiting` + `human_intervention` | Read the pending decision in the authoritative checkpoint and report it. Resume on a sufficient human response. |
 | `waiting` + `checkpoint_conflict` or `readiness_required` | Reconcile the explicit checkpoint/readiness evidence. Do not implement from status alone. |
-| `interrupted` | State already persisted. The same `/develop` resumes. |
-| `blocked` | Stop and report. |
+| `interrupted` | State is already persisted. The same `/develop` resumes. |
+| `blocked` | Report the blocker. |
+| `stopped` (activity without a bound owner, e.g. `ready`/`decomposition` set to `null`) | Report the missing capability. Do not improvise a procedure. |
 
-While `outcome` is `invoke` or the route has `auto_continue=true` after an owner finishes, continue in this turn without a new user prompt.
+Finishing an activity is not a stop. A stop happens only when the runtime returns a wait, a block or a missing-owner stop that EXECUTION lists under "Paradas"; the owner, this skill and a handoff do not declare one on their own account, and none of them names the "next skill to call".
 
-## Chain
+## Activities
+
+Owners come from `develop.owners` (configuration). The runtime chooses which one runs.
 
 | `activity` | Meaning |
 |---|---|
-| `refinement` | Canonical `harness.refinement_skill`. After `REFINED` and verified persistence, continue immediately. |
+| `refinement` | Canonical `harness.refinement_skill`. It remains the owner of requirements and `AC-…` criteria. |
 | `frontend_analysis` | Preparation owner (`owners.project`) until a branch exists, then mocked-frontend owner (`owners.frontend`), including applicable gates. |
-| `decomposition` | Owner `owners.decomposition`, or the Harness EXECUTION / VISUAL-APPROVAL procedure when that value is the activity name itself. Persist `done` or `not_applicable` on the **same** checkpoint. |
-| `ready` | Owner `owners.ready` completes and records readiness in the checkpoint. The entry applies the configured status transition. Ready is not permission to implement. |
-| `wait_selection` | Stop. Human selects Ready → Todo. In Progress only resumes a valid development checkpoint. |
-| `development` | Existing development owners from `owners.*`. Only after human selection and readiness evidence. An existing development checkpoint resumes its recorded stage, including backend, E2E and manual. |
+| `decomposition` | Owner `owners.decomposition`. When the project sets it to `null` the capability is not executable: report it and do not improvise a procedure. Records `done` or `not_applicable` on the **same** checkpoint. |
+| `ready` | Owner `owners.ready` records readiness in the checkpoint; the entry applies the configured status transition. `null` means not executable: report it. Ready is not permission to implement. |
+| `wait_selection` | Waiting for human selection (Ready → Todo); not an activity to execute. In Progress only resumes a valid development checkpoint. |
+| `development` | Existing development owners from `owners.*`, only after human selection and readiness evidence. An existing development checkpoint resumes its recorded stage, including backend, E2E and manual. |
 | `reconcile_requirements` | Project owner records the changed revision, affected activities and evidence on the same checkpoint; preserves unaffected approvals/results and resumes the recorded stage. |
-| `reconcile_publication` | Publish owner without repeating a successful write. |
-| `done` | Short status and stop. |
+| `reconcile_publication` | Publish owner, without repeating a successful write. |
+| `done` | The runtime concluded the delivery; report the status. |
 
-`feature-refinement` remains the owner of requirements and `AC-…` criteria. Frontend analysis uses the project's mocked frontend, official mock API, design system in code, provisional contracts and the visual-approval norm. Create or recover the card branch only through the configured project owner after discovery. Do not open a PR in Analysis. Do not weaken Mock API Mode or skip applicable gates.
+Frontend analysis uses the project's mocked frontend, official mock API, design system in code, provisional contracts and the visual-approval norm. Create or recover the card branch only through the configured project owner after discovery. Publication follows the EXECUTION publication policy (branch without PR in Analysis). Do not weaken Mock API Mode or skip applicable gates.
 
-When the mocked frontend is ready to show, present it. `wait_for=human_visual_approval` is the Analysis pause. Human change requests resume frontend; only a recorded human approval continues to decomposition and Ready.
+When the mocked frontend is ready to show, present it. A visual change request is feedback, never approval; it resumes frontend. Only a recorded human approval lets the runtime continue to decomposition and Ready. Never auto-approve visuals.
+
+## Closing an activity
+
+Closure follows the single contract in EXECUTION, section "Fechamento de etapa e persistência (contrato único)": the owner requests the transition with verifiable evidence, the runtime validates, the project adapter publishes and confirms, and only then is the stage recorded. Local-only, failed or uncertain publication does not conclude the activity or release a human wait; query the real destination before repeating a write. Until the R2 package, the owner writes the checkpoint and you publish it and re-read the destination before treating the stage as concluded. In `/develop`, after publishing, run the same entry again in this conversation: `invoke` hands over to the next owner and is not a wait. This skill neither restates nor extends that contract, and does not claim the code enforces more than that section says it does today.
+
+Paths come from `develop.checkpoint` and the `harness:checkpoint` card marker. Decomposition lives on that same checkpoint; this skill adds no other state.
 
 ## Resume
 
-The same `/develop <CARD>` resumes the last unfinished activity. Authorization and a valid human visual approval are not requested again. After an interruption, reconcile published git, card comments and processes before repeating a write. Re-run entry; do not restart refinement when the card is already `REFINED` with `AC-…` criteria. Do not repeat decomposition when the checkpoint already has `decomposition`.
+The same `/develop <CARD>` resumes the last unfinished activity. Valid human authorization and visual approval are not requested again. After an interruption, reconcile published git, card comments and processes before repeating a write. Re-run the entry; do not restart refinement for a card already `REFINED` with `AC-…` criteria, and do not repeat a decomposition the checkpoint already records.
 
-Persist the checkpoint path from `develop.checkpoint` and the `harness:checkpoint` card marker as the owners already do. Decomposition lives on that checkpoint. This skill does not add another state machine.
-
-Apply EXECUTION, section “Fluxo do board e filas”, for status transitions, human interventions and their authoritative publication. The responsible owner interprets a material question or human reply and records its meaning, scope and attribution through the existing checkpoint/publication procedure. A change request is feedback, never approval. The entry mechanically confirms the published checkpoint before applying a review transition; publication failure blocks the transition. Re-enter the same command after the owner completes its work. Do not ask the human to move columns or infer consent from a status. Preserve existing publication reconciliation and integrated acceptance after a confirmed merge.
-
-## Human stops
-
-Stop for material product gaps inside refinement, visual experience approval, visual change requests, selection for development, missing tool permission, exhausted retries, or an unresolved checkpoint conflict. Do not ask for routine technical document approval. Do not auto-approve visuals. Do not enter development from Ready.
+Status transitions, human interventions and their authoritative publication follow EXECUTION, section "Fluxo do board e filas". The responsible owner interprets a material question or human reply and records its meaning, scope and attribution through the existing checkpoint/publication procedure. The entry mechanically confirms the published checkpoint before a review transition; publication failure blocks the transition. Do not ask the human to move columns or infer consent from a status. Preserve publication reconciliation and integrated acceptance after a confirmed merge.
 
 ## Limits
 
-- No SQLite coordinator, async test executor, sandbox or automatic merge.
+- Technical correction limits come from the unit contract (EXECUTION, "Limites e repetição"); do not copy or renew them here.
 - No Figma/Penpot as the approval artifact.
 - No implementation of a card the route did not select.
 - Session temporary files of delegated skills stay owned by those skills.
