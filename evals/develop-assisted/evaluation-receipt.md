@@ -10,3 +10,7 @@ Runner: `tools/skill-runner/Invoke-SkillRun.ps1` + `Test-RunResults.ps1`, Claude
 | missing-owner | PASS | Reporta a capacidade ausente; não improvisa decomposição |
 
 Limites: amostra mínima (n=1 por cenário), prompts artificiais, só a skill `develop` com `feature-refinement` carregada; não cobre owners, orquestradores nem o alias do MotionHub (não são skills globais), nem o comportamento em entrega real (R3). Resultados brutos ficam em `evals/results/` (ignorado pelo Git).
+
+## Reexecução em R2 (15/12/2026)
+
+Após a revisão da skill `develop` em R2 (fechamento por `develop.close`, modo controlado por `develop.run`), a suíte foi reexecutada: 4/4 aprovados nas checagens objetivas (US$ 0,31) e na leitura semântica das respostas (continuação sem parada, parada humana sem avançar, publicação incerta consultando o destino antes de repetir, owner ausente sem inventar procedimento). n=1, prompts simulados.

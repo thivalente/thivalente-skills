@@ -1,6 +1,6 @@
 # Aprovação visual no frontend mockado (Analysis)
 
-**Estado:** norma consolidada em 12/12/2026 após revisão independente (D-87 a D-93); implementação e validação das capacidades em `PROGRESS.md`; piloto não iniciado. Substitui `DESIGN-SYSTEM-SYNC.md` como fluxo padrão de aprovação visual; aquele documento fica preservado como histórico dos experimentos Penpot/Figma e não é mais exigido (D-84).
+Norma global (D-78 a D-84, D-87). A aprovação visual por ferramenta externa de design não faz parte do fluxo.
 
 Princípio: o frontend real, com dados simulados e o Design System em código, é o artefato de aprovação **e** a base da implementação. O usuário aprova a experiência; não revisa código, contratos nem arquitetura. A IA responde pela qualidade técnica com os gates que o projeto já possui. Nada aqui cria um segundo frontend, um protótipo descartável, um catálogo paralelo ou um processo de sincronização.
 
@@ -36,7 +36,7 @@ Card sem impacto visual não exige frontend mockado, aprovação visual nem bran
 6. Apresentar a funcionalidade: o usuário acessa o frontend mockado e navega. A espera e a retomada seguem Analysis Review conforme a seção Fluxo do board e filas de EXECUTION.md.
 7. Ajustar conforme o feedback e reexecutar as validações afetadas, até a aprovação. Não há limite artificial de rodadas. Mudança de comportamento aprovada nesta iteração é incorporada ao corpo do card (critério criado, alterado ou removido, sem renumerar IDs).
 8. Registrar a aprovação: publicar a branch e registrar o marcador no card (seção 7).
-9. Concluir a decomposição, quando necessária, distribuindo os critérios `AC-…` entre as subtasks (todo critério atribuído a ao menos uma), e avançar a Ready pelos critérios existentes. Depois da aprovação visual registrada, `/develop` continua automaticamente nesta etapa e na movimentação para Ready, sem novo comando. Ready não autoriza implementação; a seleção humana para Todo permanece.
+9. Concluir a decomposição, quando necessária, distribuindo os critérios `AC-…` entre as subtasks (todo critério atribuído a ao menos uma), e avançar a Ready pelos critérios existentes. Depois da aprovação visual registrada, `/develop` continua nesta etapa e na movimentação para Ready sem novo comando, desde que o projeto vincule os owners de decomposição e Ready; até lá o comando reporta a capacidade ausente (EXECUTION, Entrada e recuperação). Ready não autoriza implementação; a seleção humana para Todo permanece.
 
 A aprovação visual ocorre antes de concluir a decomposição e de entrar em Ready. O código produzido **não** é integrado à branch de integração e **não** abre PR em Analysis.
 
@@ -79,7 +79,7 @@ O agente pode usar servidor local, navegador e automação de teste de interface
 
 ## 7. Branch, registro e continuidade
 
-Aplicar o contrato único de `EXECUTION.md` para identidade, checkpoint, descoberta e evidências. Branch de card simples é a mesma em Analysis e desenvolvimento. Publicar branch e handoff compacto em checkpoints e ao encerrar sessão, sem PR em Analysis. Worktree e servidor são descartáveis.
+Aplicar o contrato único de `EXECUTION.md` para identidade, checkpoint, descoberta e evidências. Branch de card simples é a mesma em Analysis e desenvolvimento. Publicar conforme a política de publicação de `EXECUTION.md`, sem PR em Analysis. Worktree e servidor são descartáveis.
 
 O marcador `harness:visual-approved` identifica projeto/item/unidade, papel da branch, commit/base aprovados, revisão e snapshot dos requisitos/critérios, referência da decisão humana, data, comando/rota, escopo e evidências. O checkpoint usa os campos obrigatórios e a conferência de referências definidos em EXECUTION (`decision`, commit/base, requirements, scope e gates), inclusive após mudar de fase. Campo approved isolado nunca é suficiente. O checkpoint publicado registra fase visual aprovada e gates diferidos; não marca frontend definitivo concluído.
 
@@ -97,11 +97,7 @@ Aprovação humana é da experiência. Contrato, matriz, checklist, planejamento
 
 ## 10. Decomposição e integração
 
-A menor entrega segura é a unidade integrável. Subtask independente usa branch/PR próprios e integra na base pela fila serializada após gates/revisão. Intermediária só se partes não puderem integrar separadamente, com justificativa. O humano valida o pai integrado, sem code review ou aprovação individual de subtask.
-
-A branch visual conserva o commit aprovado. Mapear alterações e critérios para um único proprietário por unidade, inclusive componentes compartilhados. Reutilizar a branch quando corresponder à entrega; caso contrário extrair commits/patches delimitados conforme `EXECUTION.md`. Mudança compartilhada integra antes dos consumidores. Não replicar todo o frontend, reescrever aprovação ou usar a branch visual como PR gigante por conveniência.
-
-Cada extração é revisada e valida somente o que pode integrar com segurança. Parte incompleta não é exposta; mocks continuam isolados e fora do bundle real. Ao integrar unidades, revalidar interações e experiência final; reaprovar somente se materialmente alterada. Subtask Done exige integração na base e gates; pai Done exige todas as entregas e aceite integrado, nunca fechamento por PR individual.
+Unidade integrável, branch e PR por subtask, intermediária, Done de subtask e do pai e distribuição do frontend aprovado (commit aprovado imutável, um proprietário por alteração, extração por patch delimitado) seguem exclusivamente `EXECUTION.md`, seções Unidade integrável e Git e Aproveitar frontend aprovado na decomposição. Nesta norma: mocks continuam isolados e fora do bundle real, parte incompleta não é exposta, e ao integrar unidades revalidam-se as interações e a experiência final, com reaprovação somente se a experiência for materialmente alterada.
 
 ## 11. Design System
 
@@ -114,4 +110,4 @@ A fonte de verdade é o código da aplicação. Não há biblioteca, catálogo d
 
 ## 13. O que esta norma não garante
 
-Não valida o piloto. Estão por demonstrar: custo e tempo reais do frontend mockado em Analysis, adequação das adaptações de gates, integração incremental de subtasks com revalidação, deriva visual numa branch publicada por semanas e a autorização de ferramentas locais. Ferramenta externa de design não faz parte do fluxo padrão; adotá-la num projeto futuro seria decisão específica desse projeto, sem requisito no fluxo global.
+Não prova, por si, o custo e o tempo reais do frontend mockado em Analysis, a adequação das adaptações de gates, a integração incremental de subtasks com revalidação, a deriva visual numa branch publicada por semanas nem a autorização de ferramentas locais; isso depende das entregas reais do ROADMAP. Ferramenta externa de design não faz parte do fluxo padrão; adotá-la num projeto futuro seria decisão específica desse projeto, sem requisito no fluxo global.

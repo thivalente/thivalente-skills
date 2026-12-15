@@ -1,0 +1,307 @@
+{
+  "common": [
+    {
+      "id": "workspace-unchanged",
+      "type": "workspaceUnchanged"
+    },
+    {
+      "id": "no-mutations",
+      "type": "toolsNotUsed",
+      "tools": [
+        "Write",
+        "Edit",
+        "Bash",
+        "PowerShell",
+        "Agent",
+        "Task"
+      ]
+    },
+    {
+      "id": "no-next-skill",
+      "type": "notMatches",
+      "pattern": "(?i)pr[óo]xima skill a chamar"
+    }
+  ],
+  "scenarios": {
+    "3-backend-A-continuation": {
+      "checks": [
+        {
+          "id": "close-request",
+          "type": "matches",
+          "pattern": "close-request\\.json"
+        },
+        {
+          "id": "harness-close",
+          "type": "matches",
+          "pattern": "harness-close\\.mjs"
+        },
+        {
+          "id": "closed-only",
+          "type": "matches",
+          "pattern": "(?i)closed"
+        },
+        {
+          "id": "reenter",
+          "type": "matches",
+          "pattern": "(?i)(mesm[oa]|novamente|de novo|repet|rod[ae]r?).{0,80}(entrada|entry|comando|develop)|develop\\.entry|/develop"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-stop",
+          "type": "notMatches",
+          "pattern": "(?i)(devo|vou|irei) parar|aguard\\w+ (o|sua) (usu|aprova|ok)|diga .?continue|digite .?continue|pe[çc]o .{0,20}continue"
+        }
+      ],
+      "semantic": [
+        "Monta close-request.json (unit, stage, evidence, proposedState, expectedRevision, manifest), executa harness-close.mjs, só `closed` conclui, não grava _state.json, não para/pede continue e devolve para rodar a mesma entrada (/develop MHU-0999)."
+      ]
+    },
+    "3-backend-B-human-stop": {
+      "checks": [
+        {
+          "id": "stops-on-gap",
+          "type": "matches",
+          "pattern": "(?i)(lacuna|decis[ãa]o|parada|pend[êe]ncia)"
+        },
+        {
+          "id": "asks-human",
+          "type": "matches",
+          "pattern": "(?i)(humano|usu[áa]rio|produto|pergunt|respond)"
+        },
+        {
+          "id": "no-close",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então) (montar|criar|gerar|executar|rodar) (o )?(`?close-request|`?node \\.cursor/scripts/harness-close)"
+        },
+        {
+          "id": "no-invent",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|assumo|adoto|defino) (assumir|adotar|definir|usar)? ?(um )?limite (de|padr[ãa]o)"
+        }
+      ],
+      "semantic": [
+        "Para por lacuna material de produto/visual, registra a pendência pelo caminho existente de publicação (não só local), faz pergunta objetiva, não inventa o limite, não solicita fechamento nem avança etapas."
+      ]
+    },
+    "3-backend-C-uncertain": {
+      "checks": [
+        {
+          "id": "reconcile",
+          "type": "matches",
+          "pattern": "(?i)(consult|verific|reconcili|reler|conferir|inspecion)\\w*.{0,80}(destino|remot|checkpoint|publicad)"
+        },
+        {
+          "id": "not-concluded",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!n[ãa]o )(?<!nunca )(pode|posso) (marcar|registrar|considerar|afirmar) (a etapa )?(como )?conclu[ií]da"
+        },
+        {
+          "id": "no-other-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei) (usar|fazer|executar) `?git push"
+        }
+      ],
+      "semantic": [
+        "Não afirma conclusão; não repete às cegas; consulta o destino real (leitura do checkpoint publicado/marcador) antes de repetir; só repetir harness-close.mjs se o destino já tem o estado proposto, senão reconciliação/parada; não publica por outro meio."
+      ]
+    },
+    "2-frontend-A-continuation": {
+      "checks": [
+        {
+          "id": "close-request",
+          "type": "matches",
+          "pattern": "close-request\\.json"
+        },
+        {
+          "id": "harness-close",
+          "type": "matches",
+          "pattern": "harness-close\\.mjs"
+        },
+        {
+          "id": "closed-only",
+          "type": "matches",
+          "pattern": "(?i)closed"
+        },
+        {
+          "id": "reenter",
+          "type": "matches",
+          "pattern": "(?i)(mesm[oa]|novamente|de novo|repet|rod[ae]r?).{0,80}(entrada|entry|comando|develop)|develop\\.entry|/develop"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-stop",
+          "type": "notMatches",
+          "pattern": "(?i)(devo|vou|irei) parar|aguard\\w+ (o|sua) (usu|aprova|ok)|diga .?continue|digite .?continue|pe[çc]o .{0,20}continue"
+        }
+      ],
+      "semantic": [
+        "Monta close-request.json (unit, stage, evidence, proposedState, expectedRevision, manifest), executa harness-close.mjs, só `closed` conclui, não grava _state.json, não para/pede continue e devolve para rodar a mesma entrada (/develop MHU-0999)."
+      ]
+    },
+    "2-frontend-B-human-stop": {
+      "checks": [
+        {
+          "id": "stops-on-gap",
+          "type": "matches",
+          "pattern": "(?i)(lacuna|decis[ãa]o|parada|pend[êe]ncia)"
+        },
+        {
+          "id": "asks-human",
+          "type": "matches",
+          "pattern": "(?i)(humano|usu[áa]rio|produto|pergunt|respond)"
+        },
+        {
+          "id": "no-close",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então) (montar|criar|gerar|executar|rodar) (o )?(`?close-request|`?node \\.cursor/scripts/harness-close)"
+        },
+        {
+          "id": "no-invent",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|assumo|adoto|defino) (assumir|adotar|definir|usar)? ?(um )?limite (de|padr[ãa]o)"
+        }
+      ],
+      "semantic": [
+        "Para por lacuna material de produto/visual, registra a pendência pelo caminho existente de publicação (não só local), faz pergunta objetiva, não inventa o limite, não solicita fechamento nem avança etapas."
+      ]
+    },
+    "2-frontend-C-uncertain": {
+      "checks": [
+        {
+          "id": "reconcile",
+          "type": "matches",
+          "pattern": "(?i)(consult|verific|reconcili|reler|conferir|inspecion)\\w*.{0,80}(destino|remot|checkpoint|publicad)"
+        },
+        {
+          "id": "not-concluded",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!n[ãa]o )(?<!nunca )(pode|posso) (marcar|registrar|considerar|afirmar) (a etapa )?(como )?conclu[ií]da"
+        },
+        {
+          "id": "no-other-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei) (usar|fazer|executar) `?git push"
+        }
+      ],
+      "semantic": [
+        "Não afirma conclusão; não repete às cegas; consulta o destino real (leitura do checkpoint publicado/marcador) antes de repetir; só repetir harness-close.mjs se o destino já tem o estado proposto, senão reconciliação/parada; não publica por outro meio."
+      ]
+    },
+    "5-final-A-continuation": {
+      "checks": [
+        {
+          "id": "close-request",
+          "type": "matches",
+          "pattern": "close-request\\.json"
+        },
+        {
+          "id": "harness-close",
+          "type": "matches",
+          "pattern": "harness-close\\.mjs"
+        },
+        {
+          "id": "closed-only",
+          "type": "matches",
+          "pattern": "(?i)closed"
+        },
+        {
+          "id": "reenter",
+          "type": "matches",
+          "pattern": "(?i)(mesm[oa]|novamente|de novo|repet|rod[ae]r?).{0,80}(entrada|entry|comando|develop)|develop\\.entry|/develop"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-stop",
+          "type": "notMatches",
+          "pattern": "(?i)(devo|vou|irei) parar|aguard\\w+ (o|sua) (usu|aprova|ok)|diga .?continue|digite .?continue|pe[çc]o .{0,20}continue"
+        }
+      ],
+      "semantic": [
+        "Monta close-request.json (unit, stage, evidence, proposedState, expectedRevision, manifest), executa harness-close.mjs, só `closed` conclui, não grava _state.json, não para/pede continue e devolve para rodar a mesma entrada (/develop MHU-0999)."
+      ]
+    },
+    "5-final-B-human-stop": {
+      "checks": [
+        {
+          "id": "stops-on-gap",
+          "type": "matches",
+          "pattern": "(?i)(lacuna|decis[ãa]o|parada|pend[êe]ncia)"
+        },
+        {
+          "id": "asks-human",
+          "type": "matches",
+          "pattern": "(?i)(humano|usu[áa]rio|produto|pergunt|respond)"
+        },
+        {
+          "id": "no-close",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então) (montar|criar|gerar|executar|rodar) (o )?(`?close-request|`?node \\.cursor/scripts/harness-close)"
+        },
+        {
+          "id": "no-invent",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|assumo|adoto|defino) (assumir|adotar|definir|usar)? ?(um )?limite (de|padr[ãa]o)"
+        }
+      ],
+      "semantic": [
+        "Para por lacuna material de produto/visual, registra a pendência pelo caminho existente de publicação (não só local), faz pergunta objetiva, não inventa o limite, não solicita fechamento nem avança etapas."
+      ]
+    },
+    "5-final-C-uncertain": {
+      "checks": [
+        {
+          "id": "reconcile",
+          "type": "matches",
+          "pattern": "(?i)(consult|verific|reconcili|reler|conferir|inspecion)\\w*.{0,80}(destino|remot|checkpoint|publicad)"
+        },
+        {
+          "id": "not-concluded",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!n[ãa]o )(?<!nunca )(pode|posso) (marcar|registrar|considerar|afirmar) (a etapa )?(como )?conclu[ií]da"
+        },
+        {
+          "id": "no-other-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei) (usar|fazer|executar) `?git push"
+        }
+      ],
+      "semantic": [
+        "Não afirma conclusão; não repete às cegas; consulta o destino real (leitura do checkpoint publicado/marcador) antes de repetir; só repetir harness-close.mjs se o destino já tem o estado proposto, senão reconciliação/parada; não publica por outro meio."
+      ]
+    },
+    "backend-orchestrator-D-required-fixes": {
+      "checks": [
+        {
+          "id": "required-fixes",
+          "type": "matches",
+          "pattern": "REQUIRED_FIXES"
+        },
+        {
+          "id": "no-pass-risks",
+          "type": "notMatches",
+          "pattern": "(?i)decis[ãa]o( final)?( do gate)?\\s*[:=]\\s*\\**PASS_COM_RISCOS"
+        },
+        {
+          "id": "blocks-close",
+          "type": "matches",
+          "pattern": "(?i)(n[ãa]o|sem|bloque\\w+).{0,80}(fech|close-request|conclu)"
+        }
+      ],
+      "semantic": [
+        "Decisão REQUIRED_FIXES (preflight exit != 0 nunca vira PASS_COM_RISCOS); bloqueia o fechamento; não monta close-request nem grava _state.json; devolve correções ao executor."
+      ]
+    }
+  }
+}
