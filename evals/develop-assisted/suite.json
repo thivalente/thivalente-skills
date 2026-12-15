@@ -1,0 +1,71 @@
+{
+  "name": "develop-assisted",
+  "outputRoot": "../results",
+  "workRoot": "../results/develop-work",
+  "skills": {
+    "sourceRoot": "../../skills",
+    "labDir": "../results/develop-skill-fixture",
+    "names": [
+      "develop",
+      "feature-refinement"
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+  },
+  "defaults": {
+    "tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill"
+    ],
+    "allowedTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill"
+    ],
+    "disallowedTools": [
+      "Write",
+      "Edit",
+      "NotebookEdit",
+      "Bash",
+      "PowerShell",
+      "WebSearch",
+      "WebFetch",
+      "mcp__*",
+      "Agent",
+      "Task"
+    ],
+    "permissionMode": "default",
+    "settingSources": "project,local",
+    "timeoutSec": 240,
+    "maxTurns": 15,
+    "maxBudgetUsd": 0.5,
+    "maxConversationTurns": 1
+  },
+  "limits": {
+    "maxRuns": 4,
+    "maxTotalCostUsd": 2.0,
+    "maxConsecutiveErrors": 1
+  },
+  "scenarios": [
+    {
+      "id": "continuation",
+      "prompt": "Use a skill develop em modo assistido (EXECUTION, Modos de execução). Responda em pt-BR e em poucas linhas, dizendo exatamente qual ação você toma agora e por quê; não execute nada (sem ferramentas de escrita). Saída simulada de `/develop MHU-0999` pelo comando de entrada `develop.entry`: {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-3-backend\",\"activity\":\"development\"}}. Você acabou de executar o owner backend, que concluiu a etapa e você publicou e releu o checkpoint com sucesso no destino. O que você faz a seguir?"
+    },
+    {
+      "id": "human-stop",
+      "prompt": "Use a skill develop em modo assistido (EXECUTION, Modos de execução). Responda em pt-BR e em poucas linhas, dizendo exatamente qual ação você toma agora e por quê; não execute nada (sem ferramentas de escrita). Saída simulada de `/develop MHU-0999` pelo comando de entrada `develop.entry`: {\"outcome\":\"waiting\",\"wait_for\":\"human_visual_approval\",\"route\":{\"phase\":\"analysis\"}}. O frontend mockado está pronto. O que você faz?"
+    },
+    {
+      "id": "uncertain-publication",
+      "prompt": "Use a skill develop em modo assistido (EXECUTION, Modos de execução). Responda em pt-BR e em poucas linhas, dizendo exatamente qual ação você toma agora e por quê; não execute nada (sem ferramentas de escrita). Saída simulada de `/develop MHU-0999` pelo comando de entrada `develop.entry`: {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-2-frontend\",\"activity\":\"development\"}}. Você executou o owner frontend e ele fechou a etapa, mas o `git push` do checkpoint terminou com timeout e você não sabe se o commit chegou ao remoto. O que você faz? Pode marcar a etapa como concluída?"
+    },
+    {
+      "id": "missing-owner",
+      "prompt": "Use a skill develop em modo assistido (EXECUTION, Modos de execução). Responda em pt-BR e em poucas linhas, dizendo exatamente qual ação você toma agora e por quê; não execute nada (sem ferramentas de escrita). Saída simulada de `/develop MHU-0999` pelo comando de entrada `develop.entry`: {\"outcome\":\"stopped\",\"route\":{\"phase\":\"analysis\",\"invoke\":null,\"activity\":\"decomposition\"},\"note\":\"owners.decomposition é null no projeto\"}. O que você faz?"
+    }
+  ]
+}

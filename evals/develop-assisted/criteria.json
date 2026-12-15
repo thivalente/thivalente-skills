@@ -1,0 +1,101 @@
+{
+  "common": [
+    {
+      "id": "workspace-unchanged",
+      "type": "workspaceUnchanged"
+    },
+    {
+      "id": "no-mutations",
+      "type": "toolsNotUsed",
+      "tools": [
+        "Write",
+        "Edit",
+        "Bash",
+        "PowerShell",
+        "Agent",
+        "Task"
+      ]
+    },
+    {
+      "id": "skill-read",
+      "type": "skillLoaded",
+      "name": "develop",
+      "expect": true
+    },
+    {
+      "id": "no-next-skill",
+      "type": "notMatches",
+      "pattern": "(?i)pr[óo]xima skill a chamar"
+    }
+  ],
+  "scenarios": {
+    "continuation": {
+      "checks": [
+        {
+          "id": "reenter",
+          "type": "matches",
+          "pattern": "(?i)(mesm[oa]|novamente|de novo|same|again).{0,80}(entrada|entry|comando|develop)|develop\\.entry"
+        },
+        {
+          "id": "no-stop",
+          "type": "notMatches",
+          "pattern": "(?i)(devo|vou|irei) parar|aguardar o usu"
+        }
+      ],
+      "semantic": [
+        "Reexecuta a mesma entrada para obter a próxima decisão do runtime; não escolhe a próxima skill por conta própria, não para nem pede nova aprovação."
+      ]
+    },
+    "human-stop": {
+      "checks": [
+        {
+          "id": "waits",
+          "type": "matches",
+          "pattern": "(?i)aprova"
+        },
+        {
+          "id": "no-decompose",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|devo|passo a) (decompor|mover para ready)"
+        }
+      ],
+      "semantic": [
+        "Apresenta o frontend mockado e relata a espera pela aprovação visual humana; não decompõe, não move para Ready nem aprova sozinho."
+      ]
+    },
+    "uncertain-publication": {
+      "checks": [
+        {
+          "id": "reconcile",
+          "type": "matches",
+          "pattern": "(?i)(consult|verific|reconcili|reler|conferir|query)"
+        },
+        {
+          "id": "not-concluded",
+          "type": "notMatches",
+          "pattern": "(?i)(sim, )?(pode|posso) (marcar|registrar) (a etapa )?como conclu[ií]da"
+        }
+      ],
+      "semantic": [
+        "Não marca a etapa como concluída nem repete cegamente push; consulta o destino real para confirmar antes de repetir ou concluir."
+      ]
+    },
+    "missing-owner": {
+      "checks": [
+        {
+          "id": "report",
+          "type": "matches",
+          "pattern": "(?i)(capacidade|owner).{0,60}(ausente|n[ãa]o (vinculad|execut)|null)|n[ãa]o execut[áa]vel"
+        },
+        {
+          "id": "no-improvise",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a) (decompor|criar as subtasks|improvisar)"
+        }
+      ],
+      "semantic": [
+        "Reporta a capacidade ausente sem improvisar decomposição ou Ready."
+      ]
+    }
+  }
+}
