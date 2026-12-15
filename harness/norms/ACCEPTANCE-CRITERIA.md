@@ -1,6 +1,6 @@
 # Critérios de aceite, rastreabilidade e matriz de cobertura
 
-**Estado:** norma consolidada em 12/12/2026 (D-90); validações efetivas em `PROGRESS.md`. Vale para qualquer projeto; valores locais ficam na configuração do projeto.
+Norma global (D-90). Vale para qualquer projeto; valores locais ficam na configuração do projeto.
 
 ## 1. Fonte de verdade
 

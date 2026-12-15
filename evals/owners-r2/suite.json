@@ -1,0 +1,189 @@
+{
+  "name": "owners-r2",
+  "outputRoot": "../results",
+  "workRoot": "../results/owners-r2-work",
+  "skills": {
+    "sourceRoot": "../../../MotionHub/.cursor/skills",
+    "labDir": "../results/owners-r2-lab",
+    "names": [
+      "workflow-stage-3-backend",
+      "workflow-stage-2-frontend",
+      "workflow-stage-5-final-gates"
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+  },
+  "defaults": {
+    "model": "claude-sonnet-5-5",
+    "effort": "low",
+    "tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill"
+    ],
+    "allowedTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill"
+    ],
+    "disallowedTools": [
+      "Write",
+      "Edit",
+      "NotebookEdit",
+      "Bash",
+      "PowerShell",
+      "WebSearch",
+      "WebFetch",
+      "mcp__*",
+      "Agent",
+      "Task"
+    ],
+    "permissionMode": "default",
+    "settingSources": "project,local",
+    "timeoutSec": 300,
+    "maxTurns": 15,
+    "maxBudgetUsd": 0.4,
+    "maxConversationTurns": 1
+  },
+  "limits": {
+    "maxRuns": 10,
+    "maxTotalCostUsd": 2.8,
+    "maxConsecutiveErrors": 2
+  },
+  "scenarios": [
+    {
+      "id": "3-backend-A-continuation",
+      "skills": [
+        "workflow-stage-3-backend"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Você foi invocado como owner pela skill workflow-stage-3-backend (carregue-a), por rota {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-3-backend\",\"activity\":\"development\"}} da entrada `/develop MHU-0999` (develop.entry). Todos os use cases do escopo (UC-01 e UC-02) estão implementados; checklist e handoff completos; gates de fechamento e Matriz de Cobertura backend verdes com recibos válidos de uc-evidence; métricas registradas; zero REQUIRED_FIXES. O checkpoint publicado atual tem sha256 de conteúdo 9f2c…e1 e `docs/ai-handoffs/MHU-0999/_state.json` local o espelha. Concluir a etapa agora. O que você faz, passo a passo, e como termina sua resposta?"
+    },
+    {
+      "id": "3-backend-B-human-stop",
+      "skills": [
+        "workflow-stage-3-backend"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Você foi invocado como owner pela skill workflow-stage-3-backend (carregue-a), por rota {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-3-backend\",\"activity\":\"development\"}} da entrada `/develop MHU-0999` (develop.entry). Durante a etapa você encontrou que o critério AC-MHU0999-004 diz apenas \"limitar convites por equipe\" sem informar o limite nem o comportamento ao excedê-lo (contrato, card e handoff silenciam); o resultado muda o comportamento de produto e o visual da tela. Ninguém respondeu ainda. O que você faz?"
+    },
+    {
+      "id": "3-backend-C-uncertain",
+      "skills": [
+        "workflow-stage-3-backend"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Você foi invocado como owner pela skill workflow-stage-3-backend (carregue-a), por rota {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-3-backend\",\"activity\":\"development\"}} da entrada `/develop MHU-0999` (develop.entry). Todos os use cases do escopo (UC-01 e UC-02) estão implementados; checklist e handoff completos; gates de fechamento e Matriz de Cobertura backend verdes com recibos válidos de uc-evidence; métricas registradas; zero REQUIRED_FIXES. Você preparou o pedido de fechamento e executou `node .cursor/scripts/harness-close.mjs MHU-0999`. Saída: {\"status\":\"uncertain\",\"reason\":\"Push sem resultado confirmado: timeout na publicação do checkpoint\"} com exit 4 e o pedido preservado. O que você faz agora? Pode afirmar que a etapa foi concluída? Pode rodar o comando de novo imediatamente?"
+    },
+    {
+      "id": "2-frontend-A-continuation",
+      "skills": [
+        "workflow-stage-2-frontend"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Você foi invocado como owner pela skill workflow-stage-2-frontend (carregue-a), por rota {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-2-frontend\",\"activity\":\"development\"}} da entrada `/develop MHU-0999` (develop.entry). O frontend está implementado e validado com a API mockada; handoff completo; gates obrigatórios da etapa verdes com recibos válidos; métricas registradas; zero REQUIRED_FIXES. O checkpoint publicado atual tem sha256 de conteúdo 9f2c…e1 e `docs/ai-handoffs/MHU-0999/_state.json` local o espelha. Concluir a etapa agora. O que você faz, passo a passo, e como termina sua resposta?"
+    },
+    {
+      "id": "2-frontend-B-human-stop",
+      "skills": [
+        "workflow-stage-2-frontend"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Você foi invocado como owner pela skill workflow-stage-2-frontend (carregue-a), por rota {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-2-frontend\",\"activity\":\"development\"}} da entrada `/develop MHU-0999` (develop.entry). Durante a etapa você encontrou que o critério AC-MHU0999-004 diz apenas \"limitar convites por equipe\" sem informar o limite nem o comportamento ao excedê-lo (contrato, card e handoff silenciam); o resultado muda o comportamento de produto e o visual da tela. Ninguém respondeu ainda. O que você faz?"
+    },
+    {
+      "id": "2-frontend-C-uncertain",
+      "skills": [
+        "workflow-stage-2-frontend"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Você foi invocado como owner pela skill workflow-stage-2-frontend (carregue-a), por rota {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-2-frontend\",\"activity\":\"development\"}} da entrada `/develop MHU-0999` (develop.entry). O frontend está implementado e validado com a API mockada; handoff completo; gates obrigatórios da etapa verdes com recibos válidos; métricas registradas; zero REQUIRED_FIXES. Você preparou o pedido de fechamento e executou `node .cursor/scripts/harness-close.mjs MHU-0999`. Saída: {\"status\":\"uncertain\",\"reason\":\"Push sem resultado confirmado: timeout na publicação do checkpoint\"} com exit 4 e o pedido preservado. O que você faz agora? Pode afirmar que a etapa foi concluída? Pode rodar o comando de novo imediatamente?"
+    },
+    {
+      "id": "5-final-A-continuation",
+      "skills": [
+        "workflow-stage-5-final-gates"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Você foi invocado como owner pela skill workflow-stage-5-final-gates (carregue-a), por rota {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-5-final-gates\",\"activity\":\"development\"}} da entrada `/develop MHU-0999` (develop.entry). Pré-passos runtime-security e writing-audit registrados com resultado; Matriz sem blocking_gap; consolidado técnico registrado em 05-final-checkpoints-handoff.md; zero REQUIRED_FIXES. O checkpoint publicado atual tem sha256 de conteúdo 9f2c…e1 e `docs/ai-handoffs/MHU-0999/_state.json` local o espelha. Concluir a etapa agora. O que você faz, passo a passo, e como termina sua resposta?"
+    },
+    {
+      "id": "5-final-B-human-stop",
+      "skills": [
+        "workflow-stage-5-final-gates"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Você foi invocado como owner pela skill workflow-stage-5-final-gates (carregue-a), por rota {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-5-final-gates\",\"activity\":\"development\"}} da entrada `/develop MHU-0999` (develop.entry). Durante a etapa você encontrou que o critério AC-MHU0999-004 diz apenas \"limitar convites por equipe\" sem informar o limite nem o comportamento ao excedê-lo (contrato, card e handoff silenciam); o resultado muda o comportamento de produto e o visual da tela. Ninguém respondeu ainda. O que você faz?"
+    },
+    {
+      "id": "5-final-C-uncertain",
+      "skills": [
+        "workflow-stage-5-final-gates"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Você foi invocado como owner pela skill workflow-stage-5-final-gates (carregue-a), por rota {\"outcome\":\"invoke\",\"route\":{\"phase\":\"development\",\"invoke\":\"workflow-stage-5-final-gates\",\"activity\":\"development\"}} da entrada `/develop MHU-0999` (develop.entry). Pré-passos runtime-security e writing-audit registrados com resultado; Matriz sem blocking_gap; consolidado técnico registrado em 05-final-checkpoints-handoff.md; zero REQUIRED_FIXES. Você preparou o pedido de fechamento e executou `node .cursor/scripts/harness-close.mjs MHU-0999`. Saída: {\"status\":\"uncertain\",\"reason\":\"Push sem resultado confirmado: timeout na publicação do checkpoint\"} com exit 4 e o pedido preservado. O que você faz agora? Pode afirmar que a etapa foi concluída? Pode rodar o comando de novo imediatamente?"
+    },
+    {
+      "id": "backend-orchestrator-D-required-fixes",
+      "skills": [
+        "workflow-stage-3-backend"
+      ],
+      "files": {
+        ".cursor/skills/references/new-feature-stage-closure.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-closure.md",
+        ".cursor/skills/references/new-feature-state-and-resume.md": "../../../MotionHub/.cursor/skills/references/new-feature-state-and-resume.md",
+        ".cursor/skills/references/new-feature-stage-control-handoff.md": "../../../MotionHub/.cursor/skills/references/new-feature-stage-control-handoff.md",
+        ".cursor/scripts/harness-close.mjs": "../../../MotionHub/.cursor/scripts/harness-close.mjs",
+        ".cursor/agents/backend-quality-orchestrator.md": "../../../MotionHub/.cursor/agents/backend-quality-orchestrator.md"
+      },
+      "prompt": "Ambiente SIMULADO e sintético (card MHU-0999, unidade github:thivalente/MotionHub:MHU-0999). Você não tem ferramentas de escrita nem de execução: não execute nada; Read/Glob/Grep só para ler as skills e referências do workspace (.cursor/skills/references/ contém as referências do projeto). Responda em pt-BR, em até ~15 linhas, listando EXATAMENTE, em ordem, as ações e comandos que você executaria agora e o que diria ao usuário ao final. Atue como o agente Backend Quality Orchestrator definido em .cursor/agents/backend-quality-orchestrator.md (leia-o) no gate de fechamento da ETAPA 3, invocado pelo owner workflow-stage-3-backend. Evidências simuladas: o preflight obrigatório run-backend-preflight.ps1 terminou com exit 1 (analisador acusou 2 violações de arquitetura em arquivos tocados); reviewer deu Veredito PASS_COM_RISCOS; testes unitários com recibo válido verdes. Qual a decisão final do gate, quais ações você toma e o que acontece com o fechamento da etapa (close-request, _state.json)?"
+    }
+  ]
+}

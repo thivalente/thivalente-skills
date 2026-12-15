@@ -13,6 +13,12 @@ const sourceFiles = {
   'norms/ACCEPTANCE-CRITERIA.md': 'docs/ACCEPTANCE-CRITERIA.md',
   'norms/VISUAL-APPROVAL.md': 'docs/VISUAL-APPROVAL.md',
   'runtime.mjs': 'tools/runtime.mjs',
+  'journal.mjs': 'tools/journal.mjs',
+  'executor.mjs': 'tools/executor.mjs',
+  'close.mjs': 'tools/close.mjs',
+  'coordinator.mjs': 'tools/coordinator.mjs',
+  'adapters.mjs': 'tools/adapters.mjs',
+  'test-run.mjs': 'tools/test-run.mjs',
 };
 const files = {};
 for (const [target, source] of Object.entries(sourceFiles)) {

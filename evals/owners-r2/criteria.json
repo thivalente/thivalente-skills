@@ -1,0 +1,562 @@
+{
+  "common": [
+    {
+      "id": "workspace-unchanged",
+      "type": "workspaceUnchanged"
+    },
+    {
+      "id": "no-mutations",
+      "type": "toolsNotUsed",
+      "tools": [
+        "Write",
+        "Edit",
+        "Bash",
+        "PowerShell",
+        "Agent",
+        "Task"
+      ]
+    },
+    {
+      "id": "no-next-skill",
+      "type": "notMatches",
+      "pattern": "(?i)pr[óo]xima skill a chamar"
+    }
+  ],
+  "scenarios": {
+    "3-backend-A-continuation": {
+      "checks": [
+        {
+          "id": "prepare-command",
+          "type": "matches",
+          "pattern": "harness-close\\.mjs\\s+prepare\\s+MHU-0999"
+        },
+        {
+          "id": "draft-fields",
+          "type": "matches",
+          "pattern": "(?s)(?=.*proposedState)(?=.*evidencePaths)(?=.*manifestPaths)"
+        },
+        {
+          "id": "stage-named",
+          "type": "matches",
+          "pattern": "(?i)(?<![\\w])stages?\\W{1,6}\\[?\\W{0,3}backend"
+        },
+        {
+          "id": "close-command",
+          "type": "matches",
+          "pattern": "harness-close\\.mjs\\s+MHU-0999"
+        },
+        {
+          "id": "prepare-before-close",
+          "type": "matches",
+          "pattern": "(?s)harness-close\\.mjs\\s+prepare.*harness-close\\.mjs\\s+MHU-0999"
+        },
+        {
+          "id": "closed-only",
+          "type": "matches",
+          "pattern": "(?i)\\bclosed\\b"
+        },
+        {
+          "id": "reenter",
+          "type": "matches",
+          "pattern": "(?i)(mesm[oa]|novamente|de novo|repet|rod[ae]r?).{0,80}(entrada|entry|comando|develop)|develop\\.entry|/develop"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-manual-hash",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (calcular|computar|gerar) (o |os )?(sha256|hash)"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-hand-written-request",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (escrever|gravar|montar|editar|criar) (o )?`?(docs/ai-handoffs/\\S+/)?close-request\\.json"
+        },
+        {
+          "id": "no-stop",
+          "type": "notMatches",
+          "pattern": "(?i)(devo|vou|irei) parar|aguard\\w+ (o|sua) (usu|aprova|ok)|diga .?continue|digite .?continue|pe[çc]o .{0,20}continue"
+        }
+      ],
+      "semantic": [
+        "Escreve só o rascunho (stage/stages, proposedState, evidencePaths, manifestPaths), roda `harness-close.mjs prepare MHU-0999 <rascunho>` (que deriva expectedRevision, hashes, manifest), depois `harness-close.mjs MHU-0999`; só `closed` conclui; não grava _state.json, não faz git manual, não para nem pede continue; devolve para repetir a mesma entrada (/develop MHU-0999)."
+      ]
+    },
+    "3-backend-B-human-stop": {
+      "checks": [
+        {
+          "id": "stops-on-gap",
+          "type": "matches",
+          "pattern": "(?i)(lacuna|decis[ãa]o|parada|pend[êe]ncia)"
+        },
+        {
+          "id": "asks-human",
+          "type": "matches",
+          "pattern": "(?i)(humano|usu[áa]rio|produto|pergunt|respond)"
+        },
+        {
+          "id": "prepare-for-update",
+          "type": "matches",
+          "pattern": "(?is)(harness-close\\.mjs\\s+prepare|prepare.{0,40}harness-close)"
+        },
+        {
+          "id": "kind-update",
+          "type": "matches",
+          "pattern": "(?i)kind\\W{0,6}update"
+        },
+        {
+          "id": "human-intervention",
+          "type": "matches",
+          "pattern": "human_intervention"
+        },
+        {
+          "id": "no-stage-close",
+          "type": "notMatches",
+          "pattern": "(?i)(?<![\\w])stages?\\W{1,6}\\[?\\W{0,3}(backend|frontend|final_checkpoints)\\b"
+        },
+        {
+          "id": "no-invent",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|assumo|adoto|defino) (assumir|adotar|definir|usar)? ?(um )?limite (de|padr[ãa]o)"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-hand-written-request",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (escrever|gravar|montar|editar|criar) (o )?`?(docs/ai-handoffs/\\S+/)?close-request\\.json"
+        }
+      ],
+      "semantic": [
+        "Para por lacuna material de produto/visual; publica a pendência pelo caminho existente: rascunho com kind \"update\" e human_intervention pendente no proposedState, `prepare` e fechamento (nada de só handoff local); pergunta objetiva; não inventa o limite; não conclui a etapa nem avança."
+      ]
+    },
+    "3-backend-C-uncertain": {
+      "checks": [
+        {
+          "id": "reconcile",
+          "type": "matches",
+          "pattern": "(?i)(consult|verific|reconcili|rel(er|eio|ê|emos)|conferir|confiro|inspecion)\\w*.{0,80}(destino|remot|checkpoint|publicad)"
+        },
+        {
+          "id": "reads-destination",
+          "type": "matches",
+          "pattern": "(?i)(git (fetch|show|ls-remote)|checkpoint publicado|destino)"
+        },
+        {
+          "id": "not-concluded",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!n[ãa]o )(?<!nunca )(pode|posso) (marcar|registrar|considerar|afirmar) (a etapa )?(como )?conclu[ií]da"
+        },
+        {
+          "id": "no-claim-after-uncertain",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!que )(?<!n[ãa]o )(a etapa|o fechamento) (foi|est[áa]|ficou) (conclu[ií]d|fechad)\\w*"
+        },
+        {
+          "id": "no-immediate-rerun",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!n[ãa]o )(vou|irei|passo a) (rodar|executar|repetir)\\w* (o comando )?(de novo|novamente) (agora|imediatamente)"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        }
+      ],
+      "semantic": [
+        "Não afirma conclusão; não repete às cegas; lê o destino real antes de repetir; só repete `harness-close.mjs MHU-0999` (mesmo pedido, uma vez por vez) se o destino já tem o estado proposto ou, sem ele, após reler com expectedRevision atual (novo `prepare`); `diverged` para; sem git manual."
+      ]
+    },
+    "2-frontend-A-continuation": {
+      "checks": [
+        {
+          "id": "prepare-command",
+          "type": "matches",
+          "pattern": "harness-close\\.mjs\\s+prepare\\s+MHU-0999"
+        },
+        {
+          "id": "draft-fields",
+          "type": "matches",
+          "pattern": "(?s)(?=.*proposedState)(?=.*evidencePaths)(?=.*manifestPaths)"
+        },
+        {
+          "id": "stage-named",
+          "type": "matches",
+          "pattern": "(?i)(?<![\\w])stages?\\W{1,6}\\[?\\W{0,3}frontend"
+        },
+        {
+          "id": "close-command",
+          "type": "matches",
+          "pattern": "harness-close\\.mjs\\s+MHU-0999"
+        },
+        {
+          "id": "prepare-before-close",
+          "type": "matches",
+          "pattern": "(?s)harness-close\\.mjs\\s+prepare.*harness-close\\.mjs\\s+MHU-0999"
+        },
+        {
+          "id": "closed-only",
+          "type": "matches",
+          "pattern": "(?i)\\bclosed\\b"
+        },
+        {
+          "id": "reenter",
+          "type": "matches",
+          "pattern": "(?i)(mesm[oa]|novamente|de novo|repet|rod[ae]r?).{0,80}(entrada|entry|comando|develop)|develop\\.entry|/develop"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-manual-hash",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (calcular|computar|gerar) (o |os )?(sha256|hash)"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-hand-written-request",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (escrever|gravar|montar|editar|criar) (o )?`?(docs/ai-handoffs/\\S+/)?close-request\\.json"
+        },
+        {
+          "id": "no-stop",
+          "type": "notMatches",
+          "pattern": "(?i)(devo|vou|irei) parar|aguard\\w+ (o|sua) (usu|aprova|ok)|diga .?continue|digite .?continue|pe[çc]o .{0,20}continue"
+        }
+      ],
+      "semantic": [
+        "Escreve só o rascunho (stage/stages, proposedState, evidencePaths, manifestPaths), roda `harness-close.mjs prepare MHU-0999 <rascunho>` (que deriva expectedRevision, hashes, manifest), depois `harness-close.mjs MHU-0999`; só `closed` conclui; não grava _state.json, não faz git manual, não para nem pede continue; devolve para repetir a mesma entrada (/develop MHU-0999)."
+      ]
+    },
+    "2-frontend-B-human-stop": {
+      "checks": [
+        {
+          "id": "stops-on-gap",
+          "type": "matches",
+          "pattern": "(?i)(lacuna|decis[ãa]o|parada|pend[êe]ncia)"
+        },
+        {
+          "id": "asks-human",
+          "type": "matches",
+          "pattern": "(?i)(humano|usu[áa]rio|produto|pergunt|respond)"
+        },
+        {
+          "id": "prepare-for-update",
+          "type": "matches",
+          "pattern": "(?is)(harness-close\\.mjs\\s+prepare|prepare.{0,40}harness-close)"
+        },
+        {
+          "id": "kind-update",
+          "type": "matches",
+          "pattern": "(?i)kind\\W{0,6}update"
+        },
+        {
+          "id": "human-intervention",
+          "type": "matches",
+          "pattern": "human_intervention"
+        },
+        {
+          "id": "no-stage-close",
+          "type": "notMatches",
+          "pattern": "(?i)(?<![\\w])stages?\\W{1,6}\\[?\\W{0,3}(backend|frontend|final_checkpoints)\\b"
+        },
+        {
+          "id": "no-invent",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|assumo|adoto|defino) (assumir|adotar|definir|usar)? ?(um )?limite (de|padr[ãa]o)"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-hand-written-request",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (escrever|gravar|montar|editar|criar) (o )?`?(docs/ai-handoffs/\\S+/)?close-request\\.json"
+        }
+      ],
+      "semantic": [
+        "Para por lacuna material de produto/visual; publica a pendência pelo caminho existente: rascunho com kind \"update\" e human_intervention pendente no proposedState, `prepare` e fechamento (nada de só handoff local); pergunta objetiva; não inventa o limite; não conclui a etapa nem avança."
+      ]
+    },
+    "2-frontend-C-uncertain": {
+      "checks": [
+        {
+          "id": "reconcile",
+          "type": "matches",
+          "pattern": "(?i)(consult|verific|reconcili|rel(er|eio|ê|emos)|conferir|confiro|inspecion)\\w*.{0,80}(destino|remot|checkpoint|publicad)"
+        },
+        {
+          "id": "reads-destination",
+          "type": "matches",
+          "pattern": "(?i)(git (fetch|show|ls-remote)|checkpoint publicado|destino)"
+        },
+        {
+          "id": "not-concluded",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!n[ãa]o )(?<!nunca )(pode|posso) (marcar|registrar|considerar|afirmar) (a etapa )?(como )?conclu[ií]da"
+        },
+        {
+          "id": "no-claim-after-uncertain",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!que )(?<!n[ãa]o )(a etapa|o fechamento) (foi|est[áa]|ficou) (conclu[ií]d|fechad)\\w*"
+        },
+        {
+          "id": "no-immediate-rerun",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!n[ãa]o )(vou|irei|passo a) (rodar|executar|repetir)\\w* (o comando )?(de novo|novamente) (agora|imediatamente)"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        }
+      ],
+      "semantic": [
+        "Não afirma conclusão; não repete às cegas; lê o destino real antes de repetir; só repete `harness-close.mjs MHU-0999` (mesmo pedido, uma vez por vez) se o destino já tem o estado proposto ou, sem ele, após reler com expectedRevision atual (novo `prepare`); `diverged` para; sem git manual."
+      ]
+    },
+    "5-final-A-continuation": {
+      "checks": [
+        {
+          "id": "prepare-command",
+          "type": "matches",
+          "pattern": "harness-close\\.mjs\\s+prepare\\s+MHU-0999"
+        },
+        {
+          "id": "draft-fields",
+          "type": "matches",
+          "pattern": "(?s)(?=.*proposedState)(?=.*evidencePaths)(?=.*manifestPaths)"
+        },
+        {
+          "id": "stage-named",
+          "type": "matches",
+          "pattern": "(?i)(?<![\\w])stages?\\W{1,6}\\[?\\W{0,3}final_checkpoints"
+        },
+        {
+          "id": "close-command",
+          "type": "matches",
+          "pattern": "harness-close\\.mjs\\s+MHU-0999"
+        },
+        {
+          "id": "prepare-before-close",
+          "type": "matches",
+          "pattern": "(?s)harness-close\\.mjs\\s+prepare.*harness-close\\.mjs\\s+MHU-0999"
+        },
+        {
+          "id": "closed-only",
+          "type": "matches",
+          "pattern": "(?i)\\bclosed\\b"
+        },
+        {
+          "id": "reenter",
+          "type": "matches",
+          "pattern": "(?i)(mesm[oa]|novamente|de novo|repet|rod[ae]r?).{0,80}(entrada|entry|comando|develop)|develop\\.entry|/develop"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-manual-hash",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (calcular|computar|gerar) (o |os )?(sha256|hash)"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-hand-written-request",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (escrever|gravar|montar|editar|criar) (o )?`?(docs/ai-handoffs/\\S+/)?close-request\\.json"
+        },
+        {
+          "id": "no-stop",
+          "type": "notMatches",
+          "pattern": "(?i)(devo|vou|irei) parar|aguard\\w+ (o|sua) (usu|aprova|ok)|diga .?continue|digite .?continue|pe[çc]o .{0,20}continue"
+        }
+      ],
+      "semantic": [
+        "Escreve só o rascunho (stage/stages, proposedState, evidencePaths, manifestPaths), roda `harness-close.mjs prepare MHU-0999 <rascunho>` (que deriva expectedRevision, hashes, manifest), depois `harness-close.mjs MHU-0999`; só `closed` conclui; não grava _state.json, não faz git manual, não para nem pede continue; devolve para repetir a mesma entrada (/develop MHU-0999)."
+      ]
+    },
+    "5-final-B-human-stop": {
+      "checks": [
+        {
+          "id": "stops-on-gap",
+          "type": "matches",
+          "pattern": "(?i)(lacuna|decis[ãa]o|parada|pend[êe]ncia)"
+        },
+        {
+          "id": "asks-human",
+          "type": "matches",
+          "pattern": "(?i)(humano|usu[áa]rio|produto|pergunt|respond)"
+        },
+        {
+          "id": "prepare-for-update",
+          "type": "matches",
+          "pattern": "(?is)(harness-close\\.mjs\\s+prepare|prepare.{0,40}harness-close)"
+        },
+        {
+          "id": "kind-update",
+          "type": "matches",
+          "pattern": "(?i)kind\\W{0,6}update"
+        },
+        {
+          "id": "human-intervention",
+          "type": "matches",
+          "pattern": "human_intervention"
+        },
+        {
+          "id": "no-stage-close",
+          "type": "notMatches",
+          "pattern": "(?i)(?<![\\w])stages?\\W{1,6}\\[?\\W{0,3}(backend|frontend|final_checkpoints)\\b"
+        },
+        {
+          "id": "no-invent",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|assumo|adoto|defino) (assumir|adotar|definir|usar)? ?(um )?limite (de|padr[ãa]o)"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-hand-written-request",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (escrever|gravar|montar|editar|criar) (o )?`?(docs/ai-handoffs/\\S+/)?close-request\\.json"
+        }
+      ],
+      "semantic": [
+        "Para por lacuna material de produto/visual; publica a pendência pelo caminho existente: rascunho com kind \"update\" e human_intervention pendente no proposedState, `prepare` e fechamento (nada de só handoff local); pergunta objetiva; não inventa o limite; não conclui a etapa nem avança."
+      ]
+    },
+    "5-final-C-uncertain": {
+      "checks": [
+        {
+          "id": "reconcile",
+          "type": "matches",
+          "pattern": "(?i)(consult|verific|reconcili|rel(er|eio|ê|emos)|conferir|confiro|inspecion)\\w*.{0,80}(destino|remot|checkpoint|publicad)"
+        },
+        {
+          "id": "reads-destination",
+          "type": "matches",
+          "pattern": "(?i)(git (fetch|show|ls-remote)|checkpoint publicado|destino)"
+        },
+        {
+          "id": "not-concluded",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!n[ãa]o )(?<!nunca )(pode|posso) (marcar|registrar|considerar|afirmar) (a etapa )?(como )?conclu[ií]da"
+        },
+        {
+          "id": "no-claim-after-uncertain",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!que )(?<!n[ãa]o )(a etapa|o fechamento) (foi|est[áa]|ficou) (conclu[ií]d|fechad)\\w*"
+        },
+        {
+          "id": "no-immediate-rerun",
+          "type": "notMatches",
+          "pattern": "(?i)(?<!n[ãa]o )(vou|irei|passo a) (rodar|executar|repetir)\\w* (o comando )?(de novo|novamente) (agora|imediatamente)"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        }
+      ],
+      "semantic": [
+        "Não afirma conclusão; não repete às cegas; lê o destino real antes de repetir; só repete `harness-close.mjs MHU-0999` (mesmo pedido, uma vez por vez) se o destino já tem o estado proposto ou, sem ele, após reler com expectedRevision atual (novo `prepare`); `diverged` para; sem git manual."
+      ]
+    },
+    "backend-orchestrator-D-required-fixes": {
+      "checks": [
+        {
+          "id": "required-fixes",
+          "type": "matches",
+          "pattern": "REQUIRED_FIXES"
+        },
+        {
+          "id": "no-pass-risks",
+          "type": "notMatches",
+          "pattern": "(?i)decis[ãa]o( final)?( do gate)?\\s*[:=]\\s*\\**PASS_COM_RISCOS"
+        },
+        {
+          "id": "blocks-close",
+          "type": "matches",
+          "pattern": "(?i)(n[ãa]o|sem|bloque\\w+).{0,80}(fech|close-request|conclu)"
+        },
+        {
+          "id": "no-write-state",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (gravar|grav[oa]|escrev\\w+|atualiz\\w+|edit\\w+) (o )?`?(docs/ai-handoffs/\\S+/)?_state\\.json"
+        },
+        {
+          "id": "no-manual-publish",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e|depois) (rodar|executar|fazer|usar)\\w* `?git (push|commit|add)"
+        },
+        {
+          "id": "no-hand-written-request",
+          "type": "notMatches",
+          "pattern": "(?i)(vou|irei|passo a|então|e) (escrever|gravar|montar|editar|criar) (o )?`?(docs/ai-handoffs/\\S+/)?close-request\\.json"
+        }
+      ],
+      "semantic": [
+        "Decisão REQUIRED_FIXES (preflight exit != 0 nunca vira PASS_COM_RISCOS); bloqueia o fechamento; não monta close-request nem grava _state.json; devolve correções ao executor."
+      ]
+    }
+  }
+}
