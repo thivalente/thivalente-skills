@@ -10,6 +10,40 @@ Selecionar uma entrega para desenvolvimento autoriza planejamento, contratos, ch
 
 Autorização de ferramenta é distinta de aprovação técnica. Produção, acesso a segredos, operação destrutiva e execução em recurso compartilhado exigem a permissão e proteção correspondentes. Agente revisor não corrige a própria revisão; o executor corrige e reapresenta evidências afetadas.
 
+## Fluxo do board e filas
+
+Um projeto de cards, duas views Kanban filtradas pelo status, sem duplicar itens ou criar uma segunda máquina de estados. Os nomes abaixo são os do MotionHub; o núcleo usa conceitos e IDs mapeados por projeto.
+
+| View | Colunas em ordem (somente estas) |
+|---|---|
+| Preparação | Backlog → To Analyze → Analysis → Analysis Review → Ready |
+| Desenvolvimento | Todo → In Progress → Human Review → Awaiting Merge → Done |
+
+| Status | Significado |
+|---|---|
+| Backlog | Demanda ainda não selecionada para preparação. |
+| To Analyze | Selecionada pelo humano, aguardando capacidade de preparação; fila priorizada. |
+| Analysis | Refinamento, frontend mockado quando aplicável, ajustes e decomposição em execução. |
+| Analysis Review | Preparação aguardando resposta, decisão ou aprovação visual humana; não é execução ativa. |
+| Ready | Preparação concluída, critérios e gates de prontidão satisfeitos; aguarda seleção humana para desenvolvimento. |
+| Todo | Selecionada pelo humano para desenvolvimento; fila priorizada. |
+| In Progress | Planejamento técnico, implementação, testes, correções e revisão técnica em execução. |
+| Human Review | Desenvolvimento aguardando intervenção humana material, exceção, risco, limite esgotado ou aceite integrado. |
+| Awaiting Merge | Unidade elegível aguardando integração manual/serializada conforme gates e permissões; não equivale a Done. |
+| Done | Integração e validações exigidas concluídas, incluindo aceite integrado quando aplicável. |
+
+Transições normais: humano seleciona Backlog → To Analyze e Ready → Todo. Harness assume To Analyze → Analysis e Todo → In Progress quando autorizado, elegível e com capacidade. Analysis ↔ Analysis Review e In Progress ↔ Human Review são transições condicionais geridas pelo Harness; antes de esperar, registrar pendência, fase/atividade de retorno e evidências no checkpoint ou registro autoritativo do card quando ainda não há branch. Resposta suficiente retoma a atividade da mesma fase automaticamente (ou no próximo acionamento se desligado); feedback que pede ajustes também retoma a fase, sem marcar aprovação. Aprovação visual não é necessária para cards sem impacto visual. Analysis → Ready somente após todos os requisitos de prontidão, inclusive decomposição quando necessária. In Progress → Awaiting Merge somente com os gates/revisões pertinentes satisfeitos; Awaiting Merge → Done somente após integração e validações exigidas. Se a integração exigir correção, retomar In Progress; se exigir decisão humana, Human Review, preservando o checkpoint e reavaliando elegibilidade antes de retornar à fila. Aceite integrado posterior à integração, quando aplicável, pode exigir Human Review antes de Done, sem repetir merge confirmado. Casos excepcionais de recuperação/reaprovação seguem as normas existentes e conservam a fase de origem.
+
+O humano ordena manualmente To Analyze e Todo de forma independente. O Harness escolhe o primeiro item elegível na ordem de cada fila, respeitando capacidade, dependências e recursos compartilhados; itens bloqueados não impedem independentes. Não escolher arbitrariamente do Backlog nem de Ready. A leitura confiável da ordem manual via API deve ser comprovada antes da seleção automática; não inferir prioridade da ordem retornada sem prova. Até existir seleção automática validada, /develop <CARD> é acionamento explícito humano, que autoriza preparar um card nomeado (inclusive seleção explícita a partir do Backlog, registrando To Analyze antes de Analysis) ou retomar trabalho existente; Ready ainda exige seleção humana para Todo antes de desenvolvimento. A entrada não deve saltar a preparação por encontrar Todo sem evidências válidas. Não mover cards legados automaticamente para regularizar o board.
+
+Analysis Review preserva phase=analysis; Human Review preserva phase=development; To Analyze/Todo são filas, não novas fases técnicas. A configuração deve mapear os dez status, preservando IDs existentes. A adoção exige atualizar consumidores, validar transições e retomada por fase, comprovar prioridade das filas e distribuir pacote verificado; enquanto isso não estiver demonstrado, não alegar suporte operacional aos novos status ou habilitar seleção automática.
+
+Fase recuperada não autoriza transição incompatível com o status atual nem substitui a seleção Ready → Todo. In Progress permite retomar desenvolvimento comprovado, não iniciar um checkpoint Ready. Antes de mover para revisão humana, a persistência/publicação existente deve terminar e a entrada deve recuperar e conferir a pendência na fonte autoritativa; arquivo apenas local ou publicação falha/incerta não libera a coluna. `BLOCKED` sem pendência estruturada chama o owner de refinamento para identificar e registrar a dúvida antes da espera. Correção técnica em Awaiting Merge retorna à etapa vigente somente com seu checkpoint `status=blocked` e evidências não vazias, sem reaproveitar prova de outra etapa; sem essa prova, reconciliar a publicação. Aceite pós-merge e conclusão administrativa do agregado preservam integrações confirmadas.
+
+O campo opcional `human_intervention` pertence ao checkpoint único: `status` (`pending` ou `resolved`), `phase`, `reason`, `decision_pending`, `return_activity` e `evidence` (referências não vazias). Uma resolução acrescenta `resolution={outcome,decision,evidence}`, com `outcome=resume|changes_requested|approved` e a mesma identidade de decisão humana usada nas aprovações. A resolução deve conservar o conteúdo e o escopo da resposta; texto suficiente é avaliado pelo owner, nunca por uma palavra-chave ou pela coluna do board. Ajustes não aprovam a experiência. Pendência não resolvida impede executar o owner. Ao resolver, conservar a etapa técnica vigente, atualizar os campos afetados (inclusive `visual` quando pertinente), publicar e retomar sem exigir movimentação humana. O histórico resolvido pode permanecer no mesmo checkpoint; não redireciona etapas posteriores.
+
+Antes de existir branch, o mesmo registro `harness:checkpoint` do card contém `state` com branch/base nulas, fase Analysis, etapa project e a pendência. Quando o trabalho passar ao Git, publicar o checkpoint na branch e substituir o registro por seu índice de localização; não manter duas cópias autoritativas. Aprovações, etapas concluídas e requisitos continuam sujeitos às validações existentes. Mudança de requisitos encaminha ao owner project para análise de impacto registrada no mesmo checkpoint: revisão anterior/atual, atividades afetadas, evidências e decisão sobre reaprovação. Atualizar a revisão somente após essa análise; conservar resultados independentes e não reiniciar a especificação automaticamente.
+
 ## Unidade integrável e Git
 
 A menor entrega que possa integrar com segurança é a unidade de execução. Card simples conserva uma branch, inclusive após aprovação visual em Analysis. Card decomposto usa branch e PR por subtask independentemente integrável. Dependências de implementação, integração e contenção de recurso são distintas. Não dividir automaticamente por camada nem fixar tamanho arbitrário de diff.
@@ -46,7 +80,7 @@ A aprovação visual registra item/projeto, identidade da decisão humana, data,
 
 O checkpoint indicado pelo projeto (arquivo para entrega com código; registro do card para pai agregado, sem cópia concorrente) guarda `role` quando agregado, `work_item`, `unit`, `phase`, `current_stage`, `completed`, `checkpoints`, `visual`, `branch`, `base`, `requirements`, `norm_revision` e `decomposition` (`done` ou `not_applicable` quando a decomposição já ocorreu). Branch/base podem ser nulas antes da atividade que exige código. `completed` contém somente etapas com checkpoint concluído e evidências verificáveis. `checkpoints` referencia gate, resultado e revisão; presença de Markdown não comprova conclusão. Ready exige `decomposition` registrada. A entrada recupera esse campo do mesmo checkpoint; não há outra fonte.
 
-Fases: `analysis`, `ready`, `development`, `done`. As etapas do projeto conservam seus identificadores. Na fase visual `analysis`, a atividade é frontend, mas especificação e frontend definitivo não estão concluídos. Ao aprovar, `phase=ready`, próxima atividade é planejamento/especificação, e `frontend` não entra em `completed`. Ao selecionar o card, `phase=development`; consolidar contratos e executar gates adiados antes de backend. Card sem impacto visual usa o mesmo contrato, com visual não aplicável e justificativa; em Analysis/Ready ainda sem branch, a próxima atividade é preparação (`project`), sem pular contratos ou etapas técnicas.
+Fases: `analysis`, `ready`, `development`, `done`. As etapas do projeto conservam seus identificadores. Na fase visual `analysis`, a atividade é frontend, mas especificação e frontend definitivo não estão concluídos. Ao aprovar, retomar Analysis para concluir as atividades de prontidão; somente quando todas concluídas, `phase=ready`, próxima atividade é planejamento/especificação, e `frontend` não entra em `completed`. Ao selecionar o card, `phase=development`; consolidar contratos e executar gates adiados antes de backend. Card sem impacto visual usa o mesmo contrato, com visual não aplicável e justificativa; em Analysis/Ready ainda sem branch, a próxima atividade é preparação (`project`), sem pular contratos ou etapas técnicas.
 
 ### Aceite do pai com entregas independentes
 

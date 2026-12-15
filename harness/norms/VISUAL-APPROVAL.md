@@ -33,7 +33,7 @@ Card sem impacto visual não exige frontend mockado, aprovação visual nem bran
 3. Criar a branch do card a partir da branch de integração atualizada, em worktree quando aplicável (seção 7).
 4. Desenvolver o frontend mockado conforme a seção 4, aplicando o processo de frontend com mocks que o projeto já possui.
 5. Executar os gates do projeto aplicáveis (seção 6).
-6. Apresentar a funcionalidade: o usuário acessa o frontend mockado e navega.
+6. Apresentar a funcionalidade: o usuário acessa o frontend mockado e navega. A espera e a retomada seguem Analysis Review conforme a seção Fluxo do board e filas de EXECUTION.md.
 7. Ajustar conforme o feedback e reexecutar as validações afetadas, até a aprovação. Não há limite artificial de rodadas. Mudança de comportamento aprovada nesta iteração é incorporada ao corpo do card (critério criado, alterado ou removido, sem renumerar IDs).
 8. Registrar a aprovação: publicar a branch e registrar o marcador no card (seção 7).
 9. Concluir a decomposição, quando necessária, distribuindo os critérios `AC-…` entre as subtasks (todo critério atribuído a ao menos uma), e avançar a Ready pelos critérios existentes. Depois da aprovação visual registrada, `/develop` continua automaticamente nesta etapa e na movimentação para Ready, sem novo comando. Ready não autoriza implementação; a seleção humana para Todo permanece.
