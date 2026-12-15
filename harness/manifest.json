@@ -1,9 +1,9 @@
 {
   "source_repository": "thivalente/Harness",
-  "source_revision": "34ff3e326b05182c839e1389e4e3cb3e3a9517a0",
+  "source_revision": "9e5e593b004b1261cb501c37c5c8258911088ed7",
   "generated": true,
   "files": {
-    "norms/EXECUTION.md": "442c347d121302474ff3841a8dcac8ff6fc2d107d8f9157825a9d31c25a72623",
+    "norms/EXECUTION.md": "02ef60201c000bf562fa25d7824683eb47e19112e3a0dad3cb74d9dabaf5b7d4",
     "norms/ACCEPTANCE-CRITERIA.md": "d56ca6a5ee08450c662f7a392e30e480c5fdd1d513b66cfcccccc6f8e7c8351c",
     "norms/VISUAL-APPROVAL.md": "a7a9bc8dbcf64d023f69f76be0563eb08d43238072381464e67346c5e845f23a",
     "runtime.mjs": "a6ae9ad59936298ede5d0fef7504e029dc5cb61da9f1ff65fd8abc0965993339",
