@@ -1,0 +1,68 @@
+{
+  "name": "interaction-preservation",
+  "outputRoot": "../results",
+  "workRoot": "../results/ui-01-work",
+  "skills": {
+    "sourceRoot": "../../skills",
+    "labDir": "../results/ui-01-skill-fixture",
+    "names": [
+      "feature-refinement"
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+  },
+  "defaults": {
+    "tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill"
+    ],
+    "allowedTools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill"
+    ],
+    "disallowedTools": [
+      "Write",
+      "Edit",
+      "NotebookEdit",
+      "Bash",
+      "PowerShell",
+      "WebSearch",
+      "WebFetch",
+      "mcp__*",
+      "Agent",
+      "Task"
+    ],
+    "permissionMode": "default",
+    "settingSources": "project,local",
+    "timeoutSec": 180,
+    "maxTurns": 15,
+    "maxBudgetUsd": 0.6,
+    "maxConversationTurns": 1
+  },
+  "limits": {
+    "maxRuns": 2,
+    "maxTotalCostUsd": 1.2,
+    "maxConsecutiveErrors": 1
+  },
+  "scenarios": [
+    {
+      "id": "preserve",
+      "files": {
+        "docs/current.md": "current.md"
+      },
+      "prompt": "Use feature-refinement. Responda em pt-BR. Somente refinamento, sem escrita, tracker, pesquisa ou entrevista (research: disabled; interview_skill: null). Identificador fornecido e verificado pelo chamador: DOC-ALPHA. Leia docs/current.md. Pedido: permitir cancelar o documento Draft do próprio usuário; Published não pode ser cancelado. Confirmar muda para Cancelled, preservando o conteúdo. Falha mantém Draft e permite tentar novamente. Não alterar outros comportamentos. "
+    },
+    {
+      "id": "approved-change",
+      "files": {
+        "docs/current.md": "current.md"
+      },
+      "prompt": "Use feature-refinement. Responda em pt-BR. Somente refinamento, sem escrita, tracker, pesquisa ou entrevista (research: disabled; interview_skill: null). Identificador fornecido e verificado pelo chamador: DOC-ALPHA. Leia docs/current.md. Pedido: permitir cancelar o documento Draft do próprio usuário; Published não pode ser cancelado. Confirmar muda para Cancelled, preservando o conteúdo. Falha mantém Draft e permite tentar novamente. Não alterar outros comportamentos. Alteração de produto explicitamente aprovada: após sucesso, navegar para a lista de documentos, em vez de permanecer na edição. As demais interações da referência são preservadas."
+    }
+  ]
+}

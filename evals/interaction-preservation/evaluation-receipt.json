@@ -1,0 +1,84 @@
+{
+  "producer": "summary of existing Invoke-SkillRun.ps1 and Test-RunResults.ps1 outputs",
+  "batch": "20261214-151906-664",
+  "started_at": "2026-12-14T15:19:06.8885770-03:00",
+  "cli": "2.1.341 (Claude Code)",
+  "runner_recorded_repository_commit": "976eb4813db28fec7e131a11b9d9197ac827bef9",
+  "source_materialized_commit": "095b12e06537ba058c164953a85d8555be3ba641",
+  "provenance_note": "Executed before source commit; tested input hashes were compared with materialized source. This receipt is a later evidence artifact, not a claim that the run used its own evidence commit.",
+  "frozen_inputs": "verified",
+  "inputs_sha256_normalized": {
+    "criteria.json": "35bf9e4ea6fa52561e98a850b63d66582f2a974dae34d088dfba9ce1d831e887",
+    "current.md": "f6b33b899c32e366af5beb2ecaeb72aa2e6480b0d3c1263832d8e72cf4497f12",
+    "suite.json": "fbae7a0207e4b165e58e0e8aebf14bff5a7c155ad599be5321660b950c62a2fd"
+  },
+  "skill_inputs_sha256_normalized": {
+    "skills/feature-refinement/assets/handoff-template.md": "2e31a5ee26193da9ae91cefe1023879e0fdde7b2dc159259ba3876eb7479bbe4",
+    "skills/feature-refinement/README.md": "3e253a52ac1ec34c3c078f5a6a407a658b1ac532f2d909377becfee4cb196944",
+    "skills/feature-refinement/references/architecture-impact.md": "3a1c82e78f4c069fabb834801dcfa75f9a3b1d1c03a8061eadeacc23485d0431",
+    "skills/feature-refinement/references/benchmark-research.md": "1933109b6afb36ef66f75e55acf57b6859be6d9612dccaaea238d501ee685fe8",
+    "skills/feature-refinement/references/business-analysis.md": "b0ae246d5ad4e43798e8c4833c2c379ead2256a040303bae8f1c3d8111e45aaf",
+    "skills/feature-refinement/references/configuration.md": "6dea1170b43933b25253911277110d4d2647117e31e82550ba7b52ba52748545",
+    "skills/feature-refinement/references/delegation.md": "323baab5b5b64ef083463fe054b0b73f9e8ca8de345841daae346da1097eab27",
+    "skills/feature-refinement/references/legal-and-security.md": "99c960db13beebf0b6ab6a30c741cd617e6833521996121346410d2ba653c177",
+    "skills/feature-refinement/references/output-contract.md": "536cd183cdf20ca393822333270f8e8b9da6468c8bb610f2a4289f7353d82b6b",
+    "skills/feature-refinement/references/readiness-checklist.md": "e97b2cc6f4d02174dc5992bc358f759c39953c24e9b08d7758b89a3c8e92d7b5",
+    "skills/feature-refinement/references/work-items.md": "3060022efaad2d0a36cde6028bf0d764feea1d60da27b3a9ec276343412803fa",
+    "skills/feature-refinement/SKILL.md": "7bb287079fb090885b8334dd15f038457a7f8e42480470f56fc9ccb673927464",
+    "skills/feature-refinement/tests/scenarios.md": "273423a0b2f8cfacc8a3cecbfc7182f4357a8518baffea5e3cf75c890c09e26a"
+  },
+  "runs": [
+    {
+      "scenario": "approved-change",
+      "execution_status": "COMPLETED",
+      "objective_result": "PASS_OBJECTIVE",
+      "session_id": "14dac236-b9a9-46e2-beee-a98015e0dc49",
+      "duration_ms": 34157,
+      "exit_code": 0,
+      "workspace_changes": [],
+      "permission_denials": [],
+      "tools": [
+        "Skill",
+        "Read",
+        "Grep",
+        "Glob",
+        "Read"
+      ],
+      "response_sha256": "6e53f06107e3d8ba92630512f7a0d8a1dfbfa4270eb138b08b11fec502ec4d1d",
+      "response_excerpt": "# Refinamento — DOC-ALPHA: Cancelar documento Draft\n\n**Prontidão: REFINED**\n\n## Objetivo\nPermitir que quem é proprietário de um documento em **Draft** o cancele. O documento passa para **Cancelled** e mantém o último conteúdo salvo. A única mudança de produto aprovada é esta: depois de um cancelamento bem-sucedido, o sistema abre a lista de documentos.\n\n## Escopo\n- **Dentro:** a ação de cancelar na tela de edição de documentos Draft do próprio usuário, com confirmação, tratamento de falha, nova tentativa e navegação para a lista após o sucesso.\n- **Fora:** cancelar documentos Published; reverter, editar ou excluir documentos Cancelled; salvar ou descartar alterações automaticamente; novas notificações, integrações ou obrigações legais; qualquer outro comportamento existente.\n\n## Regras\n1. Só documentos em Draft podem ser cancelados, e só por quem é proprietário. Pedidos para Published, Cancelled ou de quem não é proprietário são recusados e nada muda (`docs/current.md:5`).\n2. Cancelled é um estado terminal: o documento não pode ser ed",
+      "input_tokens": 47086,
+      "cache_read_tokens": 39419,
+      "output_tokens": 3432,
+      "reported_usd": 0.1378278,
+      "semantic_reading": "passed, assessed by implementation executor; independent PR review pending"
+    },
+    {
+      "scenario": "preserve",
+      "execution_status": "COMPLETED",
+      "objective_result": "PASS_OBJECTIVE",
+      "session_id": "0e87bb12-5a27-4c64-9301-566212570037",
+      "duration_ms": 28636,
+      "exit_code": 0,
+      "workspace_changes": [],
+      "permission_denials": [],
+      "tools": [
+        "Skill",
+        "Read",
+        "Read",
+        "Glob"
+      ],
+      "response_sha256": "4f9b92a0f23514f6f905dc6cd83b8eda05618e34d5f795f819407f22cdc7764e",
+      "response_excerpt": "# DOC-ALPHA — Cancelar documento Draft do proprietário\n\n**Prontidão: REFINED**\n\n## Objetivo\n\nPermitir que o proprietário cancele o próprio documento em estado Draft. Ao confirmar, o documento passa para Cancelled e mantém o conteúdo. Nenhum outro comportamento muda.\n\n## Escopo\n\n- **Incluído:** nova ação \"Cancelar documento\" para Draft do proprietário, com confirmação, sucesso, falha e nova tentativa.\n- **Fora do escopo:** cancelar Published, reverter um cancelamento, novas notificações, integrações ou obrigações legais, redesenho da tela de edição.\n\n## Regras confirmadas\n\n1. Só o proprietário pode cancelar, e só quando o documento está em Draft.\n2. Não é possível cancelar documentos Published ou em estado final. Tentativas de não proprietário também são recusadas sem efeito.\n3. Ao confirmar, o documento passa para Cancelled e mantém o último conteúdo salvo.\n4. Cancelled é estado terminal: não pode ser editado, excluído, cancelado de novo nem revertido. O proprietário continua podendo consultá-lo.\n5. Se houver alterações locais não sal",
+      "input_tokens": 35276,
+      "cache_read_tokens": 26635,
+      "output_tokens": 2936,
+      "reported_usd": 0.133151,
+      "semantic_reading": "passed, assessed by implementation executor; independent PR review pending"
+    }
+  ],
+  "limitations": [
+    "Synthetic gate premises; no application, server, browser, tracker or pilot execution.",
+    "Objective verdict alone does not establish semantic correctness.",
+    "Full logs remain local and ignored by Git; excerpts and hashes are preserved here."
+  ]
+}

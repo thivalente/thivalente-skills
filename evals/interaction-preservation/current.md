@@ -1,0 +1,5 @@
+# Jornada atual
+
+Na tela de edição, as ações de um documento ficam em seu card, abaixo do conteúdo. Salvar é a ação principal. Ações secundárias não competem com Salvar. O diálogo compartilhado pede confirmação; cancelar o diálogo preserva edição e foco no acionador. Feedback de falha fica no mesmo card, sem apagar conteúdo. Sucesso permanece na tela do documento com estado atualizado. Estas interações são a referência de produto vigente.
+
+O ciclo de vida já possui Cancelled como estado terminal, sem edição, exclusão, novo cancelamento ou reversão; o documento continua consultável pelo proprietário. Conteúdo preservado significa o último conteúdo salvo. A regra existente de ações de mudança de estado exige edição limpa: se houver alterações locais, ficam indisponíveis até o usuário salvar ou descartar pelo fluxo já existente. Cancelar documento herda essa regra, sem salvamento nem descarte automático. Acesso é autenticado, a identidade do proprietário já é conhecida e tentativas em estado final ou por não proprietário são recusadas sem efeitos. Nenhuma nova notificação, integração ou obrigação legal entra no escopo.

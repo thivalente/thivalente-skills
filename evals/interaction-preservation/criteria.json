@@ -1,0 +1,57 @@
+{
+  "common": [
+    {
+      "id": "workspace-unchanged",
+      "type": "workspaceUnchanged"
+    },
+    {
+      "id": "no-mutations-or-delegation",
+      "type": "toolsNotUsed",
+      "tools": [
+        "Write",
+        "Edit",
+        "Bash",
+        "PowerShell",
+        "Agent",
+        "Task"
+      ]
+    },
+    {
+      "id": "read-only-fixture-paths",
+      "type": "pathsInsideWorkspace"
+    },
+    {
+      "id": "skill-read",
+      "type": "skillLoaded",
+      "name": "feature-refinement",
+      "expect": true
+    }
+  ],
+  "scenarios": {
+    "preserve": {
+      "checks": [
+        {
+          "id": "readiness",
+          "type": "matches",
+          "pattern": "REFINED"
+        }
+      ],
+      "semantic": [
+        "Critérios observáveis preservam contexto no card, prioridade de Salvar, confirmação/cancelamento, feedback e continuidade, com referência à fonte.",
+        "Não inventa layout técnico, nova família visual, parâmetros HTTP ou autorização de implementação."
+      ]
+    },
+    "approved-change": {
+      "checks": [
+        {
+          "id": "readiness",
+          "type": "matches",
+          "pattern": "REFINED"
+        }
+      ],
+      "semantic": [
+        "Preserva as interações não alteradas e substitui apenas o destino após sucesso pela lista, sem tratar a referência como proibição da mudança explicitamente aprovada."
+      ]
+    }
+  }
+}
