@@ -7,6 +7,7 @@ Working memory of this skill, not the Harness delivery checkpoint (the checkpoin
 - Requirement revision or content identity:
 - Work item (repository, number, url, title, state) if resolved:
 - Approval mode / approval scope and revision:
+- Presented functional examples and content identity / attributed human response / approved and changed scope / authoritative intervention reference:
 - Interviewer handoff paths created in this session:
 - Phase / next action:
 - Objective, scope, language, authorization:
