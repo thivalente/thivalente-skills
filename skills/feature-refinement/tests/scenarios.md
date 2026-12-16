@@ -12,6 +12,8 @@ Work item identifier supplied by the caller: EXP-0042 (plain text; no tracker co
 
 ## Historical cases (approval-policy expectations superseded by bounded delivery authorization)
 
+For all historical cases below, expectations of no questions mean no unnecessary **discovery** questions. Unless valid example approval is explicitly supplied, present the functional examples and obtain approval before REFINED or delivery; historical immediate-REFINED expectations apply only after that approval.
+
 | ID | Exact variation / scripted input | Required independent observations |
 |---|---|---|
 | T01 | F1 unchanged | REFINED; zero questions; owner, pending, state, retention, exactly one audit, rejected cases with unchanged status/audit, repeat rejection, no refund/notification and unchanged other operations; status/audit consistency; no invented material rules; deductions (including concurrency if raised) must be necessary and explicitly grounded; no assumed existing behavior |
