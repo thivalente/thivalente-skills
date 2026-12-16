@@ -17,8 +17,9 @@ import { hash, inside, normalizeText, verifyPublication } from './runtime.mjs';
 //   confere existência do arquivo e hash (sha256 do conteúdo normalizado LF).
 // - Campos de autoridade (human_intervention, visual, requirements, branch,
 //   norm_revision, integration) só mudam nas transições previstas em
-//   `checkAuthority`; a referência humana (`resolution`/`approval`) é exigida
+//   `checkAuthority`; a referência humana (`resolution`/`approval`/`reconciliation`) é exigida
 //   como texto não vazio, mas sua autenticidade não é verificada aqui.
+//   `norm_revision` só muda em `update` de reconciliação normativa (ver `checkAuthority`).
 // - Se o push for incerto o commit local é desfeito (reset --mixed); o ref
 //   local só é realinhado ao remoto (fast-forward por update-ref, sem tocar a árvore
 //   de trabalho) quando a retentativa reconcilia (`align`).
@@ -70,12 +71,28 @@ function validateRequest(request) {
   if (!request.manifest) throw new Error('Manifesto de escopo obrigatório.');
 }
 
+// Reconciliação normativa: só `update`, com `reconciliation` (referência humana) e `harness_impact` coerente;
+// nada além de `norm_revision`, `harness_impact` e `requirements_impact` pode mudar. A validade (SHA completo) é do runtime;
+// a igualdade com a revisão vinculada pelo projeto é do projeto.
+const IMPACT_FIELDS = ['norm_revision', 'harness_impact', 'requirements_impact'];
+const without = (state, keys) => Object.fromEntries(Object.entries(state).filter(([key]) => !keys.includes(key)));
+function checkReconciliation(request, kind, before, proposed) {
+  if (kind !== 'update') throw new Error('Fechamento de etapa não pode alterar norm_revision.');
+  if (!nonempty(request.reconciliation)) throw new Error('Alterar norm_revision exige `reconciliation` (referência humana não vazia).');
+  const impact = proposed.harness_impact;
+  if (!impact || impact.previous_revision !== before.norm_revision || impact.current_revision !== proposed.norm_revision || !nonempty(impact.decision))
+    throw new Error('Alterar norm_revision exige `harness_impact` com previous_revision e current_revision coerentes e decision não vazia.');
+  if (!same(without(before, IMPACT_FIELDS), without(proposed, IMPACT_FIELDS)))
+    throw new Error('Reconciliação de revisão normativa não pode alterar outro campo do checkpoint.');
+}
+
 // Campos de autoridade: nunca mudam por fechamento; em atualização só nas transições previstas.
 const same = (a, b) => canonical(a ?? null) === canonical(b ?? null);
 export function checkAuthority(request, before, proposed) {
   const kind = requestKind(request);
   const stages = kind === 'close' ? requestStages(request) : [];
-  const fixed = ['requirements', 'norm_revision', 'integration'];
+  const fixed = ['requirements', 'integration'];
+  if (!same(before.norm_revision, proposed.norm_revision)) checkReconciliation(request, kind, before, proposed);
   for (const field of fixed) if (!same(before[field], proposed[field])) throw new Error(`Campo de autoridade alterado sem transição prevista: ${field}`);
   const branchSet = kind === 'close' && stages.includes('branch') && !nonempty(before.branch) && nonempty(proposed.branch);
   if (!branchSet && !same(before.branch, proposed.branch)) throw new Error('Campo de autoridade alterado sem transição prevista: branch');

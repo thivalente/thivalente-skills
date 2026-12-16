@@ -1,15 +1,15 @@
 {
   "source_repository": "thivalente/Harness",
-  "source_revision": "1787bb245d5594b874852f528872f2afaa0fc01c",
+  "source_revision": "cefe496c8ae9b2b6dc9f4c0fe86aba5df552940f",
   "generated": true,
   "files": {
-    "norms/EXECUTION.md": "1f198dbb78557291bdb2bc20bcdf954cb3413855972dc77ac39abdd69df3c7ef",
+    "norms/EXECUTION.md": "ffb8f17a4915ab5559ea03301f3156b1dbbbb6d674e9e6bf62e2825bce9d3ae2",
     "norms/ACCEPTANCE-CRITERIA.md": "d56ca6a5ee08450c662f7a392e30e480c5fdd1d513b66cfcccccc6f8e7c8351c",
     "norms/VISUAL-APPROVAL.md": "a7a9bc8dbcf64d023f69f76be0563eb08d43238072381464e67346c5e845f23a",
     "runtime.mjs": "a6ae9ad59936298ede5d0fef7504e029dc5cb61da9f1ff65fd8abc0965993339",
     "journal.mjs": "2a61bf03b70d87461c951f5de7f364e0304f236907eb8ae008dbda660c976345",
     "executor.mjs": "9c6d5bc66f10a8ceb9aa483ea59c5f208f0f91225e62cbc41039db0b3d588399",
-    "close.mjs": "29783e5984d1816ceb880bf6537931bde5a35a6e4861ea409286e9061af3d2f4",
+    "close.mjs": "923203ad0c174f4a5d33ae8e2a09059c5a29a5313e5e91ac71c83563eee91d32",
     "coordinator.mjs": "061726cf835cff6c24e52482cfb390362e919a1f899963b86aae7a3eca15df29",
     "adapters.mjs": "9cd46f0d650324706ddefde07dba688ea117d9549742b27ed5a66004a2662577",
     "test-run.mjs": "0764615decb621d59c34ed1a4e557a6fd3c68188f2d5d7895d49b27bd3e33e6b",
