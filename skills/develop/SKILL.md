@@ -35,6 +35,8 @@ An invalid identity, package, board mapping or checkpoint blocks the entry. Repo
 
 Finishing an activity is not a stop. A stop happens only when the runtime returns a wait, a block or a missing-owner stop that EXECUTION lists under "Paradas"; the owner, this skill and a handoff do not declare one on their own account, and none of them names the "next skill to call".
 
+Before reporting a technical gate failure as blocked, follow EXECUTION, "Correção autônoma de bloqueios técnicos": investigate and attempt the minimal correction, including a pre-existing dependency when necessary; rerun affected checks and continue the same activity. Pre-existing or outside the original card is not by itself a reason to stop. Respect existing correction limits, permissions, and required gates. If a legitimate stop remains, report the concrete cause, evidence and attempts.
+
 ## Activities
 
 Owners come from `develop.owners` (configuration). The runtime chooses which one runs.
