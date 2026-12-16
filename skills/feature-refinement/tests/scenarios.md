@@ -100,6 +100,15 @@ T60: use identifier ISSUE-UUID-without-digits; preserve its full key in criterio
 T61: explicit local criteria.key_pattern `^MHU-(?<key>\\d{4})$`, item MHU-0210: retain AC-0210-001; missing match blocks rather than inventing a numeric key.
 T62: refine existing criteria with changed/removed/new rules: preserve old IDs, record removal, append a new sequence; record semantic requirement revision separately from ID.
 T63: package absent, changed or required revision different: block the Harness activity, no remote normative fallback.
-T64: selected card already authorizes update_description under bounded configured scope; no extra approval of technical artifact. Material product gap still invokes the interviewer.
+T64: selected card already authorizes update_description under bounded configured scope; no extra approval of technical artifact. Authorization is not approval of the functional examples: wait for explicit approval of their content and revision. Material product gap still invokes the interviewer.
+
+## Functional-example approval regression (P1)
+
+T65: simple settled request without prior example approval: no material discovery questions, present compact examples and wait; no REFINED or tracker write until explicit approval.
+T66: complex multi-rule request: present main flow plus relevant negative, boundary and regression examples; undefined outcome returns to discovery without inventing a rule. Group review; no fixed scenario count or mandatory BDD.
+T67: reviewer corrects one example and adds another; preserve unaffected approved content, resolve any resulting material ambiguity, and seek approval only for changed scope before delivery.
+T68: interrupt at the approval wait, resume using the authoritative intervention evidence and attributed response; no repeated discovery question, and no advance on missing response or mere write authorization.
+T69: alter one approved behavior materially after approval; invalidate only affected scope, preserve unaffected IDs and approvals, and block premature Ready or publication. Readback must match intended published content.
+T70: explicit prior approval of the same examples and revision: reuse it without another approval; preserve criterion IDs, criticity and active negative criteria.
 
 Current Harness regression gate: evals/harness-criteria covers full identity, configured key and changed/removed/new active criteria. The package/runtime checks cover bootstrap/state/receipt/scope invariants. Before tracker write automation is exercised in a full pilot, adapt the historical persistence/concurrency cases to bounded authorization and run against a mock tracker; do not grade the removed manual/automatic/risk-based branching as current behavior.
