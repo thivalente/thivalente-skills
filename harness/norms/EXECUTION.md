@@ -14,7 +14,7 @@ O card é autoridade de requisitos, prioridade e decisões humanas; Git é autor
 
 O modo é propriedade da execução, não do projeto nem da ferramenta. Antes da instalação do pacote de R2 o modo controlado não vigora; uma norma, skill ou instrução de projeto não promete seu comportamento além do que o pacote instalado e o teste comprovam.
 
-Selecionar uma entrega para desenvolvimento autoriza planejamento, contratos, checklist, implementação, testes permitidos, correções dentro do limite, revisão e transições técnicas no escopo. Encerrar uma etapa não cria uma aprovação humana. O usuário intervém em lacunas materiais de produto, experiência visual, mudança material, exceção crítica, risco não resolvido, operação fora da permissão e aceite funcional integrado. Limite de tentativas esgotado bloqueia a unidade, preservando independentes. Não renovar orçamento só por mudar de sessão.
+Selecionar uma entrega para desenvolvimento autoriza planejamento, contratos, checklist, implementação, testes permitidos, correções dentro do limite, inclusive a correção mínima de bloqueios técnicos preexistentes necessária para validar a entrega, revisão e transições técnicas no escopo. Encerrar uma etapa não cria uma aprovação humana. O usuário intervém em lacunas materiais de produto, experiência visual, mudança material, exceção crítica, risco não resolvido, operação fora da permissão e aceite funcional integrado. Limite de tentativas esgotado bloqueia a unidade, preservando independentes. Não renovar orçamento só por mudar de sessão.
 
 ## Paradas
 
@@ -129,9 +129,15 @@ Um só contrato de resultado de fechamento vale para os modos assistido e contro
 
 O limite técnico de correção é definido por unidade e gate no contrato do projeto, vale nos dois modos e não é renovado por trocar de chat ou ferramenta. Os consumidores o referenciam, sem copiá-lo. Repetição de transporte e orçamento operacional (lançamentos e tentativas do coordenador, no diário) são conceitos distintos do limite técnico. Mesmo item e revisão sem evidência de progresso têm repetição limitada e geram suspensão identificada; nunca repetição cega de implementação ou publicação. Exit zero sem avanço não conclui etapa.
 
+## Correção autônoma de bloqueios técnicos
+
+Ao falhar build, restore, teste ou gate obrigatório, o executor investiga a causa e tenta corrigi-la na unidade atual, inclusive quando preexistente ou fora dos arquivos do card. Uma dependência vulnerável deve ter sua origem e a correção compatível verificadas; atualizar o pacote ou dependência que a introduz, conforme necessário. Registre motivo, alteração e impacto; preserve o trabalho existente. A correção mínima necessária integra o escopo autorizado de publicação e revisão, não exige card ou PR separado por padrão. Reexecute o gate e validações afetadas e retome a atividade vigente após sucesso. Não desabilitar avisos, testes ou gates para fabricar sucesso.
+
+A origem preexistente, por si só, não justifica parada ou pergunta. Respeitar limites técnicos existentes, permissões, preservação de alterações e exceções materiais de produto, segurança ou operação; quando não houver caminho permitido ou após esgotar tentativas, registrar evidências, tentativas e motivo concreto e bloquear somente a unidade afetada. Não inventar sucesso nem renovar o orçamento ao retomar.
+
 ## Dívida preexistente (D-50, D-51)
 
-Gate falho não é aceito. Distinguir, por impacto e severidade e contra baseline, a regressão da unidade (bloqueia) da dívida independente (registrada à parte, sem exceção rotineira nem expansão do escopo por mera localização no arquivo tocado). Exceção só pela via humana de exceção crítica.
+Gate falho não é aceito. Distinguir, por impacto e severidade e contra baseline, a regressão da unidade (bloqueia) da dívida independente que não impede a entrega (registrada à parte, sem expansão do escopo por mera localização no arquivo tocado). Dívida que impede gate obrigatório recebe a correção mínima autônoma descrita acima. Exceção só pela via humana de exceção crítica.
 
 ## Evidências
 
