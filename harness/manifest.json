@@ -1,9 +1,9 @@
 {
   "source_repository": "thivalente/Harness",
-  "source_revision": "ac0f86374978931f4bf0c8b6acae2635c851a9f7",
+  "source_revision": "549bd4578cb281abcbdf43e0576f27b07fa7e4a6",
   "generated": true,
   "files": {
-    "norms/EXECUTION.md": "ffb8f17a4915ab5559ea03301f3156b1dbbbb6d674e9e6bf62e2825bce9d3ae2",
+    "norms/EXECUTION.md": "97954d727c7c79fa920d72d4c7444a794683876db5e6c8a948a3fde9ee24dbcf",
     "norms/ACCEPTANCE-CRITERIA.md": "d56ca6a5ee08450c662f7a392e30e480c5fdd1d513b66cfcccccc6f8e7c8351c",
     "norms/VISUAL-APPROVAL.md": "a7a9bc8dbcf64d023f69f76be0563eb08d43238072381464e67346c5e845f23a",
     "runtime.mjs": "a6ae9ad59936298ede5d0fef7504e029dc5cb61da9f1ff65fd8abc0965993339",
@@ -16,7 +16,7 @@
     "doctor.mjs": "2a474550b7ca91f853f2c1917d3a864ce702af2a681b0dbe351f5c07a2534121",
     "skills/develop/README.md": "0fa345a35f366f8562511da6b438d82b47040e08ca08ca945ba748bd6f165f11",
     "skills/develop/references/configuration.md": "03260b17cecd72af1d36b2fb31eec60d49a009f4f61acdfd810a00d214ec8593",
-    "skills/develop/SKILL.md": "afc4b9ddabc328250f65fbcc1bc090a3212832ab5895df50f82013c7b0fe9595",
+    "skills/develop/SKILL.md": "3bb922aadeda135e6d07859fe95d9167faaf57f5efcb241eab86faf2afd2abb8",
     "skills/develop/tests/scenarios.md": "83d1f07f5f4bebf4f10023f47539bf8eca5f5f256e106cc3eaec571fd79fae66",
     "skills/feature-refinement/assets/handoff-template.md": "c7d2114332c18504aadca1ba755ad156138d0067e3192a1383b24e671873c53f",
     "skills/feature-refinement/README.md": "3e253a52ac1ec34c3c078f5a6a407a658b1ac532f2d909377becfee4cb196944",
