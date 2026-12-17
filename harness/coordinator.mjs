@@ -113,6 +113,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
   let queuedReview = false;
   let reviewFeedback = null;
   let feedbackOpId = null;
+  let feedbackRevision = null;
   try {
     // Descoberta SOMENTE LEITURA: alimenta a recuperação; órfão vivo/operação incerta => held sem nenhum efeito.
     const discovered = await decide({ effects: false });
@@ -125,7 +126,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       if (review || pendingReview.revision !== revisionOf(discovered) || !pendingReview.implementationSessionId || !pendingReview.text)
         return out('blocked', { reason: 'review_recovery_stale' });
       if (sessionId && sessionId !== pendingReview.implementationSessionId) return out('blocked', { reason: 'review_recovery_session_mismatch' });
-      sid = pendingReview.implementationSessionId; reviewFeedback = pendingReview.text; feedbackOpId = pendingReview.opId;
+      sid = pendingReview.implementationSessionId; reviewFeedback = pendingReview.text; feedbackOpId = pendingReview.opId; feedbackRevision = pendingReview.revision;
     }
     // Autorização + reserva + recuperação concluídas: a partir daqui decide({ effects: true }) pode ter efeitos.
     let d = await decide({ effects: true });
@@ -142,6 +143,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
 
       const activity = review ? `review:${d.route?.activity}` : d.route?.activity;
       const rev = revisionOf(d);
+      if (feedbackOpId && feedbackRevision !== rev) return out('blocked', { reason: 'review_recovery_stale' });
       const before = stageOf(d);
       const b = journal.budget(unit);
       const maxLaunches = limits.maxLaunches + b.allowance.launches;
@@ -184,7 +186,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
         // Tempo, turnos, tokens e custo observados são cobrados mesmo em falha (por startedAt da operação).
         journal.consume(unit, { ms: Math.max(0, (res?.endedAtMs ?? now()) - (res?.startedAtMs ?? t0)), turns: p.turns ?? 0, tokens: p.tokens ?? null, costUsd: p.costUsd ?? null });
       }
-      if (!review) { sid = p.sessionId ?? sid; if (resumedReview) { reviewFeedback = null; feedbackOpId = null; } }
+      if (!review) { sid = p.sessionId ?? sid; if (resumedReview) { reviewFeedback = null; feedbackOpId = null; feedbackRevision = null; } }
       if (!owner()) return lost(); // operação fica pendente para o dono atual reconciliar
 
       if (res.status === 'cancelled' || signal?.aborted) { journal.fail(opId, 'cancelado pelo usuário'); return out('cancelled'); }
@@ -211,7 +213,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
         }
         journal.confirm(opId, { sessionId: p.sessionId, revision: rev, scope: review.scope, focus: review.focus ?? null, ...(queuedReview ? { queuedReview: true, implementationSessionId: sid, text: p.text } : {}) });
         if (queuedReview) {
-          feedbackOpId = opId; reviewFeedback = p.text ?? '';
+          feedbackOpId = opId; feedbackRevision = rev; reviewFeedback = p.text ?? '';
           review = null; queuedReview = false; d = fresh;
           continue;
         }
