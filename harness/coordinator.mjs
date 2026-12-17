@@ -112,6 +112,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
   let sid = sessionId;
   let queuedReview = false;
   let reviewFeedback = null;
+  let feedbackOpId = null;
   try {
     // Descoberta SOMENTE LEITURA: alimenta a recuperação; órfão vivo/operação incerta => held sem nenhum efeito.
     const discovered = await decide({ effects: false });
@@ -119,6 +120,13 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
     const orphan = await recover({ journal, executor, unit, d: discovered, onOrphan });
     if (orphan) return out('held', { reason: orphan.held, ...orphan });
     if (!owner()) return lost();
+    const pendingReview = journal.pendingReview?.(unit);
+    if (pendingReview) {
+      if (review || pendingReview.revision !== revisionOf(discovered) || !pendingReview.implementationSessionId || !pendingReview.text)
+        return out('blocked', { reason: 'review_recovery_stale' });
+      if (sessionId && sessionId !== pendingReview.implementationSessionId) return out('blocked', { reason: 'review_recovery_session_mismatch' });
+      sid = pendingReview.implementationSessionId; reviewFeedback = pendingReview.text; feedbackOpId = pendingReview.opId;
+    }
     // Autorização + reserva + recuperação concluídas: a partir daqui decide({ effects: true }) pode ter efeitos.
     let d = await decide({ effects: true });
     if (!owner()) return lost();
@@ -156,10 +164,10 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
         return out('blocked', { reason: 'adapter_invalid', error: String(e?.message ?? e) });
       }
       if (!validLaunch(launch)) return out('blocked', { reason: 'adapter_invalid', error: 'buildLaunch deve devolver {command: string não vazia, args: string[]}' });
-      if (!review) reviewFeedback = null;
+      const resumedReview = !review && reviewFeedback ? feedbackOpId : null;
       // Cobrança do lançamento e da tentativa na MESMA transação do begin: não há lançamento sem cobrança.
       const opId = journal.begin({ execution, unit, revision: rev, activity, kind: 'launch', consume: { launches: 1 }, attempt: true,
-        detail: { stage: before, progressKey: progressKey(d), adapter: adapter.name ?? null, startedAt: t0,
+        detail: { stage: before, progressKey: progressKey(d), adapter: adapter.name ?? null, startedAt: t0, ...(resumedReview ? { resumedReview } : {}),
           authorization: { opId: authorization.opId, by: authorization.by, checkpointRevision: authorization.checkpointRevision } } });
       let res = null; let p = {};
       try {
@@ -176,7 +184,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
         // Tempo, turnos, tokens e custo observados são cobrados mesmo em falha (por startedAt da operação).
         journal.consume(unit, { ms: Math.max(0, (res?.endedAtMs ?? now()) - (res?.startedAtMs ?? t0)), turns: p.turns ?? 0, tokens: p.tokens ?? null, costUsd: p.costUsd ?? null });
       }
-      if (!review) sid = p.sessionId ?? sid;
+      if (!review) { sid = p.sessionId ?? sid; if (resumedReview) { reviewFeedback = null; feedbackOpId = null; } }
       if (!owner()) return lost(); // operação fica pendente para o dono atual reconciliar
 
       if (res.status === 'cancelled' || signal?.aborted) { journal.fail(opId, 'cancelado pelo usuário'); return out('cancelled'); }
@@ -201,9 +209,9 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
           journal.fail(opId, 'revisão independente não comprovada');
           return out('blocked', { reason: 'review_unverified', implementationSessionId: sid, detail: { status: res.status, exitCode: res.exitCode, sessionPresent: !!p.sessionId, sameSession: !!p.sessionId && p.sessionId === sid, stale: revisionOf(fresh) !== rev } });
         }
-        journal.confirm(opId, { sessionId: p.sessionId, revision: rev, scope: review.scope, focus: review.focus ?? null });
+        journal.confirm(opId, { sessionId: p.sessionId, revision: rev, scope: review.scope, focus: review.focus ?? null, ...(queuedReview ? { queuedReview: true, implementationSessionId: sid, text: p.text } : {}) });
         if (queuedReview) {
-          reviewFeedback = p.text ?? '';
+          feedbackOpId = opId; reviewFeedback = p.text ?? '';
           review = null; queuedReview = false; d = fresh;
           continue;
         }

@@ -153,6 +153,18 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
       move(opId, outcome, ['uncertain'], { evidence: j(evidence) });
     },
     pendingOps,
+    pendingReview(unit) {
+      const rows = q("SELECT id, revision, activity, kind, status, detail, result FROM ops WHERE unit=? ORDER BY rowid DESC").all(unit);
+      const consumed = new Set();
+      for (const row of rows) {
+        const detail = unj(row.detail) ?? {};
+        if (row.kind === 'launch' && row.status === 'confirmed' && detail.resumedReview) consumed.add(detail.resumedReview);
+        const result = unj(row.result) ?? {};
+        if (row.kind === 'launch' && row.status === 'confirmed' && result.queuedReview)
+          return consumed.has(row.id) ? null : { opId: row.id, revision: row.revision, ...result };
+      }
+      return null;
+    },
     op: (opId) => ({ ...op(opId), detail: unj(op(opId).detail) }),
 
     // Upsert por (op, pid): campos ausentes preservam o valor anterior (identidade refinada, árvore observada depois).
