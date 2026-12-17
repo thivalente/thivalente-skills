@@ -26,8 +26,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function capture(file, args, timeout = 20000) {
   return new Promise((resolve) => {
-    execFile(file, args, { windowsHide: true, timeout, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) =>
-      resolve({ ok: !err, stdout: String(stdout ?? '') }));
+    execFile(file, args, { windowsHide: true, timeout, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) =>
+      resolve({ ok: !err, stdout: String(stdout ?? ''), stderr: String(stderr ?? '') }));
   });
 }
 
@@ -111,6 +111,53 @@ function killOne(pid, tree) {
   try { if (tree) process.kill(-pid, 'SIGKILL'); } catch { /* sem grupo */ }
   try { process.kill(pid, 'SIGKILL'); } catch { /* já morto */ }
   return Promise.resolve();
+}
+
+// Atalho para processo próprio já observado: confere novamente PID e criação no
+// Windows antes de pedir ao SO que encerre a árvore. Não substitui killTree:
+// o rastreio e a limpeza dos descendentes conhecidos continuam em paralelo.
+export async function stopObservedRoot(pid, startedAtMs) {
+  if (!WIN || !Number.isInteger(pid) || pid <= 0 || !Number.isFinite(startedAtMs)) return [];
+  // Toolhelp é local e não depende da enumeração CIM. Faz o retrato antes de
+  // encerrar: processos que surgiram desde a última observação não se perdem.
+  const script = `
+$ErrorActionPreference='Stop'
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public static class HarnessTreeSnapshot {
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct Entry {
+    public uint size, usage, pid; public IntPtr heap; public uint module, threads, parent;
+    public int priority; public uint flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst=260)] public string exe;
+  }
+  [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool Process32FirstW(IntPtr h, ref Entry e);
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool Process32NextW(IntPtr h, ref Entry e);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  public static Entry[] Read() {
+    var h=CreateToolhelp32Snapshot(2,0); if(h==new IntPtr(-1)) throw new System.ComponentModel.Win32Exception();
+    try { var list=new List<Entry>(); var e=new Entry(); e.size=(uint)Marshal.SizeOf(typeof(Entry));
+      if(Process32FirstW(h,ref e)) do { list.Add(e); e.size=(uint)Marshal.SizeOf(typeof(Entry)); } while(Process32NextW(h,ref e));
+      return list.ToArray(); } finally { CloseHandle(h); }
+  }
+}
+'@
+$root=Get-Process -Id ${pid} -ErrorAction SilentlyContinue
+if (-not $root -or [Math]::Abs(([DateTimeOffset]$root.StartTime).ToUnixTimeMilliseconds()-${Math.trunc(startedAtMs)}) -gt ${START_TOLERANCE_MS}) { exit }
+$taken=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); $all=[HarnessTreeSnapshot]::Read(); $queue=New-Object 'System.Collections.Generic.Queue[System.UInt32]'; $queue.Enqueue(${pid}); $seen=@{ '${pid}'=$true }
+while ($queue.Count -gt 0) { $parent=$queue.Dequeue(); foreach ($e in $all) { if ($e.parent -eq $parent -and -not $seen.ContainsKey([string]$e.pid)) { $seen[[string]$e.pid]=$true; $p=Get-Process -Id $e.pid -ErrorAction SilentlyContinue; if ($p) { try { $created=([DateTimeOffset]$p.StartTime).ToUnixTimeMilliseconds(); if ($created -le $taken) { $queue.Enqueue($e.pid); '{0} {1} {2}' -f $e.pid,$e.parent,$created } } catch {} } } } }
+$root=Get-Process -Id ${pid} -ErrorAction SilentlyContinue
+if ($root -and [Math]::Abs(([DateTimeOffset]$root.StartTime).ToUnixTimeMilliseconds()-${Math.trunc(startedAtMs)}) -le ${START_TOLERANCE_MS}) { & taskkill /PID ${pid} /T /F | Out-Null }
+`;
+  const r = await capture('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], 10000);
+  if (!r.ok) return [];
+  const snap = new Map([[pid, { pid, ppid: 0, startMs: startedAtMs }]]);
+  for (const line of r.stdout.split(/\r?\n/)) {
+    const m = /^(\d+) (\d+) (\d+)$/.exec(line.trim());
+    if (m) snap.set(+m[1], { pid: +m[1], ppid: +m[2], startMs: +m[3] });
+  }
+  return descendants(snap, pid, startedAtMs).map(ident);
 }
 
 // Encerra a árvore de um processo `{pid, startedAtMs}` ou de uma lista deles (ex.: `tree` de runProcess).
@@ -313,9 +360,19 @@ export async function runProcess({
   let reason = null;
   let hookError = null;
   let killing = null;
+  let quickStop = null;
   const known = new Map(); // acumulado de descendentes vistos: chave pid:início -> {pid, startedAtMs}
   const treeList = () => [...known.values()];
-  const kill = () => (killing ??= killTree([{ pid, startedAtMs }, ...treeList()]));
+  const kill = () => {
+    if (!killing) {
+      // O processo e os descendentes já observados permanecem registrados no
+      // acumulado mesmo que taskkill termine antes da próxima consulta CIM.
+      if (WIN && identified && child.exitCode === null && child.signalCode === null)
+        quickStop = stopObservedRoot(pid, startedAtMs);
+      killing = killTree([{ pid, startedAtMs }, ...treeList()]);
+    }
+    return killing;
+  };
   const add = (procs) => {
     let grew = false;
     for (const p of procs) {
@@ -373,7 +430,9 @@ export async function runProcess({
   wake();
   await watcher;
   await hookPending;
-  if (killing) await killing;
+  if (quickStop) add(await quickStop);
+  const stopped = killing ? await killing : null;
+  if (stopped) add(stopped.procs);
 
   // Fim: última observação, depois encerra tudo que o acumulado ainda mostra vivo com identidade conferida.
   const snap = await snapshot();
@@ -396,7 +455,7 @@ export async function runProcess({
     stderr: err.text(),
     pid,
     tree: treeList(),
-    leftovers: kr?.leftoverProcs ?? [],
+    leftovers: kr?.leftoverProcs ?? (stopped?.leftoverProcs ?? []).filter((p) => sameStart(snap.get(p.pid)?.startMs, p.startedAtMs)),
   };
   if (hookError) result.error = `onSpawn falhou: ${hookError?.message ?? hookError}`;
   if (r.error) result.error = r.error.message;
