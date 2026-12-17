@@ -110,6 +110,8 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
   const suspend = (kind, reason, extra, until) => { journal.suspend(unit, reason, { kind, until }); return out('suspended', { kind, reason, ...extra }); };
   const lost = () => out('held', { reason: 'reserva_perdida', stale: true });
   let sid = sessionId;
+  let queuedReview = false;
+  let reviewFeedback = null;
   try {
     // Descoberta SOMENTE LEITURA: alimenta a recuperação; órfão vivo/operação incerta => held sem nenhum efeito.
     const discovered = await decide({ effects: false });
@@ -150,10 +152,11 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       const t0 = now();
       // Lançamento validado ANTES do begin: adaptador do projeto que lança ou devolve forma inválida não cobra nem abre operação.
       let launch;
-      try { const prompt = review ? [`Revisão independente somente leitura da unidade ${unit}.`, `Escopo: ${review.scope}`, `Referências: ${review.references.join('; ')}`, `Foco: ${review.focus ?? 'revisão material do escopo'}`, 'Não corrija; relate apenas achados materiais com evidências.'].join('\n') : buildPrompt(unit, d); launch = adapter.buildLaunch({ prompt, cwd, sessionId: review ? null : sid, limits: { ...limits.perLaunch, ...(maxBudgetUsd > 0 ? { maxBudgetUsd } : {}) }, permission: review ? { ...permission, readOnly: true } : permission }); } catch (e) {
+      try { const prompt = review ? [`Revisão independente somente leitura da unidade ${unit}.`, `Escopo: ${review.scope}`, `Referências: ${review.references.join('; ')}`, `Foco: ${review.focus ?? 'revisão material do escopo'}`, 'Não corrija; relate apenas achados materiais com evidências.'].join('\n') : [buildPrompt(unit, d), ...(reviewFeedback ? [`Resultado da revisão independente (revisão ${rev}):\n${reviewFeedback}`] : [])].join('\n\n'); launch = adapter.buildLaunch({ prompt, cwd, sessionId: review ? null : sid, limits: { ...limits.perLaunch, ...(maxBudgetUsd > 0 ? { maxBudgetUsd } : {}) }, permission: review ? { ...permission, readOnly: true } : permission }); } catch (e) {
         return out('blocked', { reason: 'adapter_invalid', error: String(e?.message ?? e) });
       }
       if (!validLaunch(launch)) return out('blocked', { reason: 'adapter_invalid', error: 'buildLaunch deve devolver {command: string não vazia, args: string[]}' });
+      if (!review) reviewFeedback = null;
       // Cobrança do lançamento e da tentativa na MESMA transação do begin: não há lançamento sem cobrança.
       const opId = journal.begin({ execution, unit, revision: rev, activity, kind: 'launch', consume: { launches: 1 }, attempt: true,
         detail: { stage: before, progressKey: progressKey(d), adapter: adapter.name ?? null, startedAt: t0,
@@ -192,23 +195,46 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       if (review) {
         const fresh = await decide({ effects: false });
         if (!owner()) return lost();
-        if (p.denied) { journal.fail(opId, 'permissão negada'); return { ...suspend('permission', 'permissão negada pela ferramenta'), status: 'blocked', stop: 3 }; }
-        if (p.quota) { journal.fail(opId, 'quota/rate-limit', { retryable: true }); return suspend('quota', 'quota ou rate-limit da ferramenta', { backoffMs: limits.quotaBackoffMs, until: now() + limits.quotaBackoffMs }, now() + limits.quotaBackoffMs); }
-        if (res.status !== 'exited' || res.exitCode !== 0 || !p.sessionId || p.sessionId === sessionId || revisionOf(fresh) !== rev) {
+        if (p.denied) { journal.fail(opId, 'permissão negada'); return { ...suspend('permission', 'permissão negada pela ferramenta'), status: 'blocked', stop: 3, implementationSessionId: sid }; }
+        if (p.quota) { journal.fail(opId, 'quota/rate-limit', { retryable: true }); return suspend('quota', 'quota ou rate-limit da ferramenta', { backoffMs: limits.quotaBackoffMs, until: now() + limits.quotaBackoffMs, implementationSessionId: sid }, now() + limits.quotaBackoffMs); }
+        if (res.status !== 'exited' || res.exitCode !== 0 || !p.sessionId || p.sessionId === sid || typeof p.text !== 'string' || !p.text.trim() || p.text.length > 100000 || revisionOf(fresh) !== rev) {
           journal.fail(opId, 'revisão independente não comprovada');
-          return out('blocked', { reason: 'review_unverified', detail: { status: res.status, exitCode: res.exitCode, sessionPresent: !!p.sessionId, sameSession: !!p.sessionId && p.sessionId === sessionId, stale: revisionOf(fresh) !== rev } });
+          return out('blocked', { reason: 'review_unverified', implementationSessionId: sid, detail: { status: res.status, exitCode: res.exitCode, sessionPresent: !!p.sessionId, sameSession: !!p.sessionId && p.sessionId === sid, stale: revisionOf(fresh) !== rev } });
         }
         journal.confirm(opId, { sessionId: p.sessionId, revision: rev, scope: review.scope, focus: review.focus ?? null });
-        return out('reviewed', { review: { sessionId: p.sessionId, revision: rev, scope: review.scope, text: p.text ?? '' }, implementationSessionId: sessionId });
+        if (queuedReview) {
+          reviewFeedback = p.text ?? '';
+          review = null; queuedReview = false; d = fresh;
+          continue;
+        }
+        return out('reviewed', { review: { sessionId: p.sessionId, revision: rev, scope: review.scope, text: p.text ?? '' }, implementationSessionId: sid });
       }
-      const fresh = await decide({ effects: true });
-      if (!owner()) return lost();
       const ok = res.status === 'exited' && res.exitCode === 0;
+      let requested = null;
+      if (ok && !p.denied && !p.quota) {
+        try { requested = JSON.parse(p.text ?? '')?.harness_review ?? null; } catch { /* resposta comum do owner */ }
+      }
+      const fresh = await decide({ effects: !requested });
+      if (!owner()) return lost();
       if (fresh.outcome === 'blocked') {
         // Bloqueio (ex.: fechamento incerto/recusado/divergente) não é avanço: não confirma nem zera tentativas.
         const why = `decisão bloqueada após o lançamento: ${fresh.reason ?? 'sem motivo'}`;
         if (ok) journal.uncertain(opId, why); else journal.fail(opId, why, { retryable: true });
         return out('blocked', { reason: fresh.reason ?? null, decision: fresh });
+      }
+      if (requested) {
+        if (advanced(before, fresh) || revisionOf(fresh) !== rev) {
+          journal.fail(opId, 'checkpoint mudou durante pedido de revisão');
+          return out('blocked', { reason: 'review_request_stale', implementationSessionId: sid });
+        }
+        if (!sid || typeof requested.scope !== 'string' || !requested.scope.trim() || !Array.isArray(requested.references) || !requested.references.length || requested.references.some(x => typeof x !== 'string' || !x.trim()) || (requested.focus != null && typeof requested.focus !== 'string') || adapter.reviewIsolation !== 'fresh-read-only' || adapter.unapplied?.({ readOnly: true })?.includes('readOnly')) {
+          journal.fail(opId, 'pedido de revisão independente inválido');
+          return out('blocked', { reason: 'review_request_invalid' });
+        }
+        journal.confirm(opId, { exitCode: 0, status: res.status, reviewRequested: true, sessionId: sid });
+        review = { scope: requested.scope, references: requested.references, ...(requested.focus != null ? { focus: requested.focus } : {}) };
+        queuedReview = true; reviewFeedback = null; d = fresh;
+        continue;
       }
       if (advanced(before, fresh)) {
         // Avanço real do checkpoint vence sinais textuais ou estruturados de negação/quota.
