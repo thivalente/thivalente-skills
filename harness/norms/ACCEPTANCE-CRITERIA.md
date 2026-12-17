@@ -12,7 +12,9 @@ Cada critério é uma afirmação observável com:
 
 - **ID estável** `AC-<chave>-<seq>`: por padrão, `<chave>` é o identificador completo do work item codificado com percent-encoding UTF-8, sem perda. O projeto pode configurar uma extração explícita que preserve IDs existentes; nenhuma regra global extrai somente dígitos. `<seq>` tem no mínimo três dígitos, a partir de `001`. A identidade canônica inclui provedor, projeto/repositório e item, além do ID local; iguais entre projetos não colidem. Subtask referencia critério e origem do pai sem renumerar.
 - **Criticidade:** `critical`, `normal` ou `optional`.
-- **Exemplos de comportamento**, abaixo do critério, quando a regra for complexa (cálculos, tabelas, fluxos com várias etapas ou atores, eventos, integrações), em texto livre ou `Dado/Quando/Então`.
+- **Exemplos de comportamento aprovados**, abaixo dos critérios aplicáveis, em texto natural: condição ou dado, ação e resultado observável. Cobrir fluxo principal e exceções, limites e regressões relevantes ao risco, sem quantidade fixa ou formato BDD obrigatório.
+
+Antes de concluir o refinamento, apresentar os exemplos relevantes em bloco curto para aprovação, correção ou acréscimo humano. Resultado material indefinido retorna ao discovery; não inventar. Reutilizar aprovação explícita já registrada para o mesmo conteúdo e revisão; mudança material invalida somente o escopo afetado. Ausência de resposta ou autorização de escrita não aprova comportamento. Seguir a intervenção humana e publicação de EXECUTION; não liberar Ready sem aprovação válida.
 
 O ID nunca é renumerado nem reaproveitado. Critério alterado mantém o ID; critério descartado fica marcado como `removido`, com o motivo; critério novo recebe o próximo número. O nível de teste não é definido no refinamento: vem do planejamento técnico.
 

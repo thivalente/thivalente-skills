@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync, statSync, readFileSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { hash, inside, normalizeText, verifyPublication } from './runtime.mjs';
+import { hash, inside, normalizeText, recordScenarioApproval as runtimeScenarioApproval, reconcileEditorialRequirements, isActiveFunctionalReconciliation, beginFunctionalReconciliation, approveFunctionalReconciliation, verifyPublication } from './runtime.mjs';
 
 // Fechamento de etapa e persistência: único caminho que autoriza considerar
 // uma etapa concluída. O owner solicita; o runtime valida; o adaptador publica
@@ -91,9 +91,39 @@ const same = (a, b) => canonical(a ?? null) === canonical(b ?? null);
 export function checkAuthority(request, before, proposed) {
   const kind = requestKind(request);
   const stages = kind === 'close' ? requestStages(request) : [];
-  const fixed = ['requirements', 'integration'];
+  const fixed = ['integration'];
+  let reconciliation = false;
+  const impact = proposed.requirements_impact;
+  if (kind === 'update' && isActiveFunctionalReconciliation(proposed) && (before.human_intervention?.status !== 'pending' || before.human_intervention.requirements_revision !== impact.candidate?.revision)) {
+    const expected = beginFunctionalReconciliation(before, impact.candidate, Object.fromEntries(Object.entries(impact).filter(([key]) => !['candidate', 'preserved', 'scope', 'superseded_intervention'].includes(key))));
+    if (!same(expected, proposed)) throw new Error('Reconciliação funcional divergente da análise.');
+    reconciliation = true;
+  } else if (kind === 'update' && isActiveFunctionalReconciliation(before) && proposed.human_intervention?.status === 'resolved' && proposed.human_intervention.resolution?.outcome === 'approved') {
+    if (!nonempty(request.resolution)) throw new Error('Aprovação funcional exige referência humana.');
+    const expected = approveFunctionalReconciliation(before, proposed.human_intervention.resolution, request.current_requirements_revision);
+    if (!same(expected, proposed)) throw new Error('Consolidação funcional divergente da decisão.');
+    reconciliation = true;
+  } else if (!same(before.requirements, proposed.requirements)) {
+    if (kind !== 'update') throw new Error('requirements só podem mudar por reconciliação.');
+    const expected = reconcileEditorialRequirements(before, proposed.requirements, impact);
+    if (!same(expected, proposed)) throw new Error('Reconciliação editorial não pode alterar outros campos.');
+    reconciliation = true;
+  }
+  if (!reconciliation && (before.requirements_impact?.classification === 'functional' || proposed.requirements_impact?.classification === 'functional') && !same(before.requirements_impact, proposed.requirements_impact)) throw new Error('Análise funcional só muda pela reconciliação existente.');
   if (!same(before.norm_revision, proposed.norm_revision)) checkReconciliation(request, kind, before, proposed);
   for (const field of fixed) if (!same(before[field], proposed[field])) throw new Error(`Campo de autoridade alterado sem transição prevista: ${field}`);
+  if (!reconciliation && !same(before.scenario_approval, proposed.scenario_approval)) {
+    if (kind !== 'update' || !nonempty(request.resolution)) throw new Error('Aprovação dos cenários exige atualização com referência humana.');
+    let recorded;
+    try { recorded = runtimeScenarioApproval(proposed); }
+    catch { throw new Error('Aprovação dos cenários exige resolução humana correspondente.'); }
+    const recovering = before.scenario_approval == null && before.human_intervention?.status === 'resolved' && same(before.human_intervention, proposed.human_intervention) && request.resolution === before.human_intervention.resolution?.decision?.reference && same(without(before, ['scenario_approval']), without(proposed, ['scenario_approval']));
+    if (!same(recorded.scenario_approval, proposed.scenario_approval) || (before.human_intervention?.status !== 'pending' && !recovering))
+      throw new Error('Aprovação dos cenários exige resolução da pendência existente ou recuperação de decisão explícita.');
+  }
+  if (proposed.human_intervention?.status === 'pending' && (!same(before.phase, proposed.phase) || !same(before.current_stage, proposed.current_stage))) throw new Error('human_intervention pendente impede avanço de fase ou etapa.');
+  if (before.phase === 'analysis' && ['ready', 'development'].includes(proposed.phase) && (!proposed.scenario_approval || proposed.scenario_approval.requirements_revision !== proposed.requirements?.revision || (proposed.scenario_approval.pending?.length ?? 0) > 0))
+    throw new Error('Ready exige aprovação dos cenários para a revisão atual.');
   const branchSet = kind === 'close' && stages.includes('branch') && !nonempty(before.branch) && nonempty(proposed.branch);
   if (!branchSet && !same(before.branch, proposed.branch)) throw new Error('Campo de autoridade alterado sem transição prevista: branch');
   if (kind === 'close') {
@@ -102,12 +132,14 @@ export function checkAuthority(request, before, proposed) {
   }
   const from = before.human_intervention ?? null;
   const to = proposed.human_intervention ?? null;
+  if (!reconciliation && from?.status === 'pending' && to?.status === 'resolved' && to.phase === 'analysis' && to.return_activity === 'refinement' && to.resolution?.outcome === 'approved' && !same(proposed.scenario_approval, runtimeScenarioApproval(proposed).scenario_approval))
+    throw new Error('A resolução aprovada deve preservar a aprovação dos cenários.');
   if (!same(from, to)) {
     const opens = to?.status === 'pending' && (from === null || from.status === 'resolved');
     const resolves = from?.status === 'pending' && to?.status === 'resolved' && same({ ...from, status: null, resolution: null }, { ...to, status: null, resolution: null });
     if (resolves) {
       if (!nonempty(request.resolution)) throw new Error('Resolver pendência humana exige `resolution` (referência humana não vazia).');
-    } else if (!opens) throw new Error('Transição de human_intervention não prevista (pendência não pode ser removida sem resolução registrada).');
+    } else if (!opens && !(reconciliation && from?.status === 'pending' && to?.status === 'pending')) throw new Error('Transição de human_intervention não prevista (pendência não pode ser removida sem resolução registrada).');
   }
   if (!same(before.visual, proposed.visual)) {
     const extra = Object.keys(proposed.visual ?? {}).some(key => !['status', 'reason'].includes(key));
@@ -135,6 +167,8 @@ function validateTransition(request, current, runtime) {
   if (!stages.length && canonical(proposed.checkpoints) !== canonical(before.checkpoints)) throw new Error('Atualização não pode alterar `checkpoints`.');
   for (const stage of stages)
     if (proposed.checkpoints?.[stage]?.status !== 'done') throw new Error(`Checkpoint da etapa solicitada ausente: ${stage}`);
+  if (!before && ['ready', 'development', 'done'].includes(proposed.phase) && (!proposed.scenario_approval || proposed.scenario_approval.requirements_revision !== proposed.requirements?.revision || (proposed.scenario_approval.pending?.length ?? 0) > 0))
+    throw new Error('Checkpoint novo exige aprovação dos cenários para a revisão atual.');
   if (before) checkAuthority(request, before, proposed);
 }
 

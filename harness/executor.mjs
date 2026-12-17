@@ -261,7 +261,13 @@ export async function runProcess({
   const tBefore = Date.now();
   if (signal?.aborted) return { ...base, status: 'cancelled', startedAtMs: tBefore, endedAtMs: Date.now() };
 
-  const fullEnv = env ? { ...process.env, ...env } : process.env;
+  const fullEnv = { ...process.env };
+  if (env) {
+    for (const [key, value] of Object.entries(env)) {
+      if (WIN) for (const existing of Object.keys(fullEnv)) if (existing.toUpperCase() === key.toUpperCase()) delete fullEnv[existing];
+      fullEnv[key] = value;
+    }
+  }
   // Windows: .cmd/.bat só rodam via shell, e shell é proibido aqui. Shim no padrão `node <script>.js %*` (npm, pnpm...)
   // roda como `node <script> ...args` (sem shell, args intactos); qualquer outro vira erro de AMBIENTE, nenhum processo criado.
   if (WIN) {

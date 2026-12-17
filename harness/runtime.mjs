@@ -58,6 +58,7 @@ const nonempty = value => typeof value === 'string' && !!value.trim();
 const commitId = value => /^[a-f0-9]{40}$/.test(value ?? '');
 const digestId = value => /^[a-f0-9]{64}$/.test(value ?? '');
 const references = value => Array.isArray(value) && value.length > 0 && value.every(nonempty);
+const validScenarios = value => Array.isArray(value) && value.length > 0 && value.every(scenario => /^AC-(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+-\d{3,}$/.test(scenario?.criterion ?? '') && nonempty(scenario?.text));
 function humanDecision(decision) {
   return decision?.kind === 'human' && nonempty(decision.by) && nonempty(decision.reference) && nonempty(decision.at) && Number.isFinite(Date.parse(decision.at));
 }
@@ -88,6 +89,12 @@ const stages = ['project', 'branch', 'spec', 'frontend', 'backend', 'e2e', 'fina
 export function validateState(state) {
   validateVisual(state?.visual);
   validateHumanIntervention(state?.human_intervention, state?.phase);
+  if (state?.scenario_approval != null && (!humanDecision(state.scenario_approval.decision) || !digestId(state.scenario_approval.requirements_revision) || !references(state.scenario_approval.evidence) || !references(state.scenario_approval.presentation_evidence) || !validScenarios(state.scenario_approval.scenarios)))
+    throw new Error('Aprovação dos cenários exige decisão humana, revisão e evidências.');
+  if (state?.scenario_approval?.scenario_decisions != null && (!Array.isArray(state.scenario_approval.scenario_decisions) || state.scenario_approval.scenario_decisions.length !== state.scenario_approval.scenarios.length || state.scenario_approval.scenario_decisions.some((item, index) => JSON.stringify(item.scenario) !== JSON.stringify(state.scenario_approval.scenarios[index]) || !humanDecision(item.decision) || !references(item.evidence) || !digestId(item.requirements_revision))))
+    throw new Error('Cada cenário exige decisão e evidências vinculadas à sua revisão.');
+  if (state?.scenario_approval?.pending != null && (!Array.isArray(state.scenario_approval.pending) || state.scenario_approval.pending.some(item => !nonempty(item?.criterion) || !nonempty(item?.text))))
+    throw new Error('Cenários pendentes exigem critério e texto.');
   if (state?.human_intervention?.status === 'pending' && state.phase === 'development' && ![state.current_stage, state.current_stage === 'publish' ? 'reconcile_publication' : state.current_stage].includes(state.human_intervention.return_activity))
     throw new Error('Pendência humana deve retornar à etapa vigente do desenvolvimento.');
   const ordered = state?.role === 'aggregate' ? ['project', 'final_checkpoints', 'manual'] : stages;
@@ -218,12 +225,148 @@ export const boardStatusKeys = ['backlog', 'to_analyze', 'analysis', 'analysis_r
 
 export function validateHumanIntervention(intervention, phase) {
   if (intervention == null) return;
-  if (!['pending', 'resolved'].includes(intervention.status) || !['analysis', 'development'].includes(intervention.phase) || (intervention.status === 'pending' && intervention.phase !== phase) || !nonempty(intervention.reason) || !nonempty(intervention.decision_pending) || !nonempty(intervention.return_activity) || !references(intervention.evidence))
+  if (!['pending', 'resolved'].includes(intervention.status) || !['analysis', 'development'].includes(intervention.phase) || (intervention.status === 'pending' && intervention.phase !== phase && !(phase === 'ready' && intervention.phase === 'analysis')) || !nonempty(intervention.reason) || !nonempty(intervention.decision_pending) || !nonempty(intervention.return_activity) || !references(intervention.evidence))
     throw new Error('Pendência humana exige fase, motivo, decisão pendente, atividade de retorno e evidências.');
   if (!['refinement', 'frontend_analysis', 'decomposition', 'ready', 'project', 'spec', 'frontend', 'backend', 'e2e', 'final_checkpoints', 'manual', 'publish', 'reconcile_publication'].includes(intervention.return_activity))
     throw new Error('Atividade de retorno humano inválida.');
   if (intervention.status === 'resolved' && (!humanDecision(intervention.resolution?.decision) || !['resume', 'changes_requested', 'approved'].includes(intervention.resolution?.outcome) || !references(intervention.resolution?.evidence)))
     throw new Error('Resposta humana suficiente exige decisão atribuída e evidências.');
+}
+
+// A aprovação acompanha o checkpoint mesmo após a abertura de outra intervenção.
+export function recordScenarioApproval(state) {
+  const intervention = state?.human_intervention;
+  validateHumanIntervention(intervention, state?.phase);
+  if (intervention?.status !== 'resolved' || intervention.phase !== 'analysis' || intervention.return_activity !== 'refinement' || intervention.resolution?.outcome !== 'approved' || !digestId(intervention.requirements_revision) || intervention.requirements_revision !== state.requirements?.revision)
+    throw new Error('Aprovação dos cenários não corresponde à intervenção e aos requisitos.');
+  if (!validScenarios(intervention.scenarios))
+    throw new Error('Aprovação exige os cenários apresentados com seus critérios.');
+  return { ...state, scenario_approval: { requirements_revision: intervention.requirements_revision, scenarios: structuredClone(intervention.scenarios), presentation_evidence: [...intervention.evidence], decision: intervention.resolution.decision, evidence: intervention.resolution.evidence } };
+}
+
+// A classificação semântica é responsabilidade do owner e fica registrada no checkpoint.
+export function reconcileEditorialRequirements(before, requirements, impact) {
+  if (!before?.requirements || !requirements || requirementsRevision(requirements.normalized ?? '').revision !== requirements.revision || impact?.classification !== 'editorial' || impact.previous_revision !== before.requirements.revision || impact.current_revision !== requirements.revision || !nonempty(impact.decision) || !references(impact.evidence) || !Array.isArray(impact.affected) || impact.affected.length)
+    throw new Error('Reconciliação editorial de requirements exige revisões, análise e evidências coerentes, sem impacto funcional.');
+  const approval = before.scenario_approval;
+  if (approval && (approval.requirements_revision !== before.requirements.revision || (approval.pending?.length ?? 0)))
+    throw new Error('Aprovação divergente ou pendente não pode ser conciliada como editorial.');
+  let revisedApproval = approval;
+  if (approval) {
+    const scenarios = impact.scenarios ?? approval.scenarios;
+    const comparison = compareScenarioApprovals(approval.scenarios, scenarios, impact.editorial ?? []);
+    if (comparison.pending.length || comparison.removed.length) throw new Error('Mudança editorial deve preservar todos os cenários por equivalência comprovada.');
+    const existing = approval.scenario_decisions ?? approval.scenarios.map(scenario => ({ scenario, decision: approval.decision, evidence: approval.evidence, requirements_revision: approval.original_requirements_revision ?? approval.requirements_revision }));
+    const scenarioDecisions = scenarios.map(scenario => {
+      const pair = comparison.preserved.find(item => JSON.stringify(item.current) === JSON.stringify(scenario));
+      const prior = existing.find(item => JSON.stringify(item.scenario) === JSON.stringify(pair?.approved));
+      if (!prior) throw new Error('Decisão do cenário editorial não encontrada.');
+      return { ...prior, scenario };
+    });
+    revisedApproval = { ...approval, scenarios, scenario_decisions: scenarioDecisions, original_requirements_revision: approval.original_requirements_revision ?? approval.requirements_revision, requirements_revision: requirements.revision };
+  }
+  return { ...before, requirements, requirements_impact: impact, ...(approval ? { scenario_approval: revisedApproval } : {}) };
+}
+
+// Compara exemplos identificados pelo critério; equivalências editoriais são
+// análise explícita do owner, não uma conclusão semântica feita pelo hash.
+export function compareScenarioApprovals(approved, current, editorial = []) {
+  const identity = scenario => `${scenario.criterion}\u0000${requirementsRevision(scenario.text).revision}`;
+  const valid = scenario => typeof scenario?.criterion === 'string' && /^AC-(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+-\d{3,}$/.test(scenario.criterion) && nonempty(scenario.text);
+  if (!Array.isArray(approved) || !Array.isArray(current) || !Array.isArray(editorial) || !approved.every(valid) || !current.every(valid))
+    throw new Error('Cenários exigem critério identificável e texto não vazio.');
+  const old = new Map(approved.map(scenario => [identity(scenario), scenario]));
+  const next = new Map(current.map(scenario => [identity(scenario), scenario]));
+  if (old.size !== approved.length || next.size !== current.length)
+    throw new Error('Cenários duplicados não possuem identidade inequívoca.');
+  const usedOld = new Set();
+  const usedNew = new Set();
+  const preserved = [];
+  for (const [key, scenario] of next) {
+    if (old.has(key)) { preserved.push({ approved: old.get(key), current: scenario }); usedOld.add(key); usedNew.add(key); }
+  }
+  for (const item of editorial) {
+    if (!valid(item?.before) || !valid(item?.after) || item.before.criterion !== item.after.criterion || !nonempty(item.reason))
+      throw new Error('Equivalência editorial exige critério idêntico e justificativa.');
+    const beforeKey = identity(item.before);
+    const afterKey = identity(item.after);
+    if (!old.has(beforeKey) || !next.has(afterKey) || usedOld.has(beforeKey) || usedNew.has(afterKey))
+      throw new Error('Equivalência editorial não corresponde a cenários únicos das duas revisões.');
+    preserved.push({ approved: old.get(beforeKey), current: next.get(afterKey), editorial_reason: item.reason });
+    usedOld.add(beforeKey); usedNew.add(afterKey);
+  }
+  return { preserved, pending: [...next].filter(([key]) => !usedNew.has(key)).map(([, scenario]) => scenario), removed: [...old].filter(([key]) => !usedOld.has(key)).map(([, scenario]) => scenario) };
+}
+
+// O histórico resolvido não transforma intervenções posteriores em reconciliação.
+export function isFunctionalReconciliationIntervention(state) {
+  const impact = state?.requirements_impact;
+  const intervention = state?.human_intervention;
+  return impact?.classification === 'functional' && intervention?.reason === 'Mudança funcional dos requisitos' && intervention.requirements_revision === impact.candidate?.revision && Array.isArray(impact.scope) && JSON.stringify(intervention.scenarios) === JSON.stringify(impact.scope) && JSON.stringify(intervention.evidence) === JSON.stringify(impact.evidence);
+}
+
+export function isActiveFunctionalReconciliation(state) {
+  return isFunctionalReconciliationIntervention(state) && state.requirements_impact.resolution == null && state.human_intervention.status === 'pending';
+}
+
+// A análise identifica regras afetadas, inclusive cenários cujo texto permaneceu igual.
+export function beginFunctionalReconciliation(before, candidate, impact) {
+  const approval = before?.scenario_approval;
+  const superseded = isActiveFunctionalReconciliation(before) && before.human_intervention.requirements_revision !== candidate?.revision;
+  if (!approval || approval.requirements_revision !== before.requirements?.revision || (before.human_intervention?.status === 'pending' && !superseded) || !['analysis', 'ready', 'development'].includes(before.phase) || requirementsRevision(candidate?.normalized ?? '').revision !== candidate?.revision || candidate.revision === before.requirements.revision || impact?.classification !== 'functional' || impact.resolution != null || impact.previous_revision !== before.requirements.revision || impact.current_revision !== candidate.revision || !nonempty(impact.decision) || !references(impact.evidence) || !Array.isArray(impact.affected) || !validScenarios(impact.scenarios))
+    throw new Error('Reconciliação funcional exige aprovação válida, revisão candidata e análise de impacto.');
+  const comparison = compareScenarioApprovals(approval.scenarios, impact.scenarios, impact.editorial ?? []);
+  const affected = new Set(impact.affected);
+  if (impact.affected.some(criterion => !approval.scenarios.some(item => item.criterion === criterion) && !impact.scenarios.some(item => item.criterion === criterion))) throw new Error('Critério afetado não pertence aos cenários.');
+  const preserved = comparison.preserved.filter(pair => !affected.has(pair.current.criterion));
+  const changed = comparison.preserved.filter(pair => affected.has(pair.current.criterion)).map(pair => ({ change: 'changed', before: pair.approved, after: pair.current }));
+  const removed = [...comparison.removed];
+  const additions = [];
+  for (const scenario of comparison.pending) {
+    const matching = removed.filter(previous => previous.criterion === scenario.criterion);
+    const candidates = comparison.pending.filter(next => next.criterion === scenario.criterion);
+    if (matching.length === 1 && candidates.length === 1) {
+      changed.push({ change: 'changed', before: matching[0], after: scenario });
+      removed.splice(removed.indexOf(matching[0]), 1);
+    } else additions.push({ change: 'added', after: scenario });
+  }
+  const scope = [...changed, ...additions, ...removed.map(previous => ({ change: 'removed', before: previous }))];
+  if (!scope.length) throw new Error('Mudança funcional exige escopo afetado explícito.');
+  const returnActivity = before.phase === 'development' ? before.current_stage : 'refinement';
+  const intervention = { status: 'pending', phase: before.phase === 'development' ? 'development' : 'analysis', reason: 'Mudança funcional dos requisitos', decision_pending: 'Aprovar as alterações de comportamento identificadas', return_activity: returnActivity, evidence: impact.evidence, requirements_revision: candidate.revision, scenarios: scope };
+  return { ...before, requirements_impact: { ...impact, candidate, preserved, scope, ...(superseded ? { superseded_intervention: before.human_intervention } : {}) }, human_intervention: intervention };
+}
+
+export function approveFunctionalReconciliation(before, resolution, currentRevision) {
+  const impact = before?.requirements_impact;
+  const intervention = before?.human_intervention;
+  if (!isActiveFunctionalReconciliation(before) || currentRevision !== impact.candidate?.revision || intervention.requirements_revision !== currentRevision || resolution?.requirements_revision !== currentRevision || resolution?.outcome !== 'approved' || !humanDecision(resolution.decision) || !references(resolution.evidence))
+    throw new Error('Aprovação funcional exige resposta explícita à revisão candidata atual.');
+  const previous = before.scenario_approval;
+  const existingDecisions = previous.scenario_decisions ?? previous.scenarios.map(scenario => ({ scenario, decision: previous.decision, evidence: previous.evidence, requirements_revision: previous.original_requirements_revision ?? previous.requirements_revision }));
+  const decisions = impact.scenarios.map(scenario => {
+    const preserved = impact.preserved.find(pair => JSON.stringify(pair.current) === JSON.stringify(scenario));
+    if (!preserved) return { scenario, decision: resolution.decision, evidence: resolution.evidence, requirements_revision: currentRevision };
+    const prior = existingDecisions.find(item => JSON.stringify(item.scenario) === JSON.stringify(preserved.approved));
+    if (!prior) throw new Error('Decisão anterior do cenário preservado não encontrada.');
+    return { ...prior, scenario };
+  });
+  return { ...before, requirements: impact.candidate, requirements_impact: { ...impact, resolution }, human_intervention: { ...intervention, status: 'resolved', resolution }, scenario_approval: { ...previous, requirements_revision: currentRevision, scenarios: impact.scenarios, scenario_decisions: decisions, pending: [] } };
+}
+
+// Transferência para Git não pode substituir uma decisão ou o checkpoint de outro item.
+export function validateCheckpointTransfer(cardState, branchState) {
+  validateState(cardState);
+  validateState(branchState);
+  if (cardState.branch || !nonempty(branchState.branch) || JSON.stringify(cardState.work_item) !== JSON.stringify(branchState.work_item) || cardState.unit !== branchState.unit || cardState.norm_revision !== branchState.norm_revision)
+    throw new Error('Transferência do checkpoint com identidade, branch ou norma divergente.');
+  for (const field of ['requirements', 'scenario_approval', 'human_intervention'])
+    if (JSON.stringify(cardState[field] ?? null) !== JSON.stringify(branchState[field] ?? null))
+      throw new Error(`Transferência do checkpoint alterou ${field}.`);
+  for (const stage of cardState.completed)
+    if (!branchState.completed.includes(stage) || JSON.stringify(cardState.checkpoints?.[stage]) !== JSON.stringify(branchState.checkpoints?.[stage]))
+      throw new Error(`Transferência do checkpoint alterou a etapa ${stage}.`);
+  return true;
 }
 
 export function routeDevelop(entry, options = {}) {
@@ -235,6 +378,10 @@ export function routeDevelop(entry, options = {}) {
   const route = (activity, invoke, wait_for = null, auto_continue = true) => ({ activity, invoke, wait_for, auto_continue });
   const intervention = entry.human_intervention;
   validateHumanIntervention(intervention, entry.phase);
+  if (entry.checkpoint_transfer)
+    return route('reconcile_checkpoint', null, 'checkpoint_conflict', false);
+  const approval = entry.state?.scenario_approval;
+  const approvedScenarios = approval && humanDecision(approval.decision) && references(approval.evidence) && references(approval.presentation_evidence) && validScenarios(approval.scenarios) && approval.requirements_revision === requirementsRevision(body).revision && (approval.pending == null || (Array.isArray(approval.pending) && approval.pending.length === 0));
   if ((entry.phase === 'development' && !['todo', 'in_progress', 'human_review', 'awaiting_merge'].includes(kind)) ||
       (entry.phase === 'ready' && !['analysis', 'analysis_review', 'ready', 'todo'].includes(kind)) ||
       (entry.phase === 'analysis' && ['ready', 'in_progress', 'human_review', 'awaiting_merge', 'done'].includes(kind)) ||
@@ -242,10 +389,20 @@ export function routeDevelop(entry, options = {}) {
     return route('reconcile_checkpoint', null, 'checkpoint_conflict', false);
   if (selected && !['ready', 'development'].includes(entry.phase))
     return route('reconcile_checkpoint', null, 'readiness_required', false);
+  if (isActiveFunctionalReconciliation(entry.state) && intervention?.status === 'pending' && intervention.requirements_revision !== requirementsRevision(body).revision)
+    return route('reconcile_requirements', owner('project'));
   if (intervention?.status === 'pending')
     return route(intervention.return_activity, null, entry.visual?.status === 'awaiting_approval' ? 'human_visual_approval' : 'human_intervention', false);
-  if (entry.requirements_changed)
+  if (entry.requirements_changed || (entry.state?.requirements?.revision && entry.state.requirements.revision !== requirementsRevision(body).revision))
     return route('reconcile_requirements', owner('project'));
+  if (!approval && entry.state?.human_intervention?.status === 'resolved' && entry.state.requirements?.revision === requirementsRevision(body).revision) {
+    try {
+      recordScenarioApproval(entry.state);
+      return route('reconcile_checkpoint', owner('project'));
+    } catch { /* Sem decisão explícita e conteúdo verificável, não se presume aprovação. */ }
+  }
+  if (entry.phase === 'development' && entry.state?.role !== 'aggregate' && !approvedScenarios)
+    return route('reconcile_checkpoint', null, 'readiness_required', false);
   if (entry.phase === 'done')
     return route('done', null, null, false);
   if (kind === 'awaiting_merge' && entry.phase === 'development' && entry.checkpoints?.[entry.next]?.status === 'blocked' && references(entry.checkpoints[entry.next].evidence))
@@ -259,6 +416,8 @@ export function routeDevelop(entry, options = {}) {
     const next = entry.next;
     return route(next, owner(next));
   }
+  if ((entry.phase === 'ready' || kind === 'ready') && !approvedScenarios)
+    return route('reconcile_checkpoint', null, 'readiness_required', false);
   if (kind === 'human_review' || (kind === 'analysis_review' && !intervention && entry.visual?.status !== 'awaiting_approval'))
     return route('reconcile_checkpoint', null, 'checkpoint_conflict', false);
   if (kind === 'done')
@@ -274,15 +433,18 @@ export function routeDevelop(entry, options = {}) {
     }
     if (selected)
       return route('development', owner(entry.branch ? 'spec' : 'project'));
-    if (kind !== 'ready')
+    if (kind !== 'ready') {
+      if (!approvedScenarios)
+        return route('refinement', owner('refinement'));
       return route('ready', owner('ready'));
+    }
     return route('wait_selection', null, 'human_selection', false);
   }
   if (kind === 'ready' || selected)
     return route('reconcile_checkpoint', null, 'readiness_required', false);
   if (entry.visual?.status === 'awaiting_approval')
     return route('frontend_analysis', owner('frontend'));
-  if (intervention?.status === 'resolved' && intervention.return_activity === 'refinement')
+  if (!approvedScenarios && intervention?.status === 'resolved' && intervention.return_activity === 'refinement')
     return route('refinement', owner('refinement'));
   return route('frontend_analysis', owner(entry.branch ? 'frontend' : 'project'));
 }
@@ -291,10 +453,13 @@ export function routeDevelop(entry, options = {}) {
 export function developTransitions(entry, route, statusValues) {
   const kind = statusKey(entry.status, statusValues);
   if (!kind) throw new Error('Status do card não mapeado.');
-  if (route.wait_for === 'human_selection' || ['checkpoint_conflict', 'readiness_required'].includes(route.wait_for)) return [];
+  if ((route.wait_for === 'human_selection' && !(kind === 'analysis_review' && entry.phase === 'ready' && entry.human_intervention?.status === 'resolved')) || ['checkpoint_conflict', 'readiness_required'].includes(route.wait_for)) return [];
   const phase = entry.phase === 'development' ? 'development' : 'analysis';
   let targets;
-  if (route.wait_for && route.wait_for !== 'human_selection')
+  if (route.activity === 'reconcile_checkpoint') targets = [];
+  else if (route.activity === 'reconcile_requirements' && entry.human_intervention?.status === 'pending' && ['analysis_review', 'human_review'].includes(kind)) targets = [];
+  else if (route.wait_for === 'human_selection') targets = ['analysis', 'ready'];
+  else if (route.wait_for && route.wait_for !== 'human_selection')
     targets = [phase === 'development' ? 'human_review' : 'analysis_review'];
   else if (route.activity === 'ready' && entry.phase === 'ready') targets = kind === 'analysis_review' ? ['analysis', 'ready'] : ['ready'];
   else if (route.activity === 'done') targets = ['done'];
@@ -310,7 +475,7 @@ export function developTransitions(entry, route, statusValues) {
     const allowed =
       (key === 'to_analyze' && source === 'backlog') ||
       (key === 'analysis' && (source === 'to_analyze' || (source === 'analysis_review' && resolved && entry.human_intervention.phase === 'analysis'))) ||
-      (key === 'analysis_review' && source === 'analysis' && pending && entry.phase === 'analysis') ||
+      (key === 'analysis_review' && ['analysis', 'ready'].includes(source) && pending && ['analysis', 'ready'].includes(entry.phase)) ||
       (key === 'ready' && source === 'analysis' && entry.phase === 'ready' && preparationComplete(entry)) ||
       (key === 'in_progress' && source === 'todo' && ['ready', 'development'].includes(entry.phase) && preparationComplete(entry) && ['approved', 'not_applicable'].includes(entry.visual?.status)) ||
       (key === 'in_progress' && source === 'human_review' && entry.phase === 'development' && resolved && entry.human_intervention.phase === 'development' && [entry.next, entry.next === 'publish' ? 'reconcile_publication' : entry.next].includes(entry.human_intervention.return_activity)) ||
@@ -352,6 +517,7 @@ export function runDevelopChain(session, handlers, control = {}) {
     const handler = handlers?.dispatch ?? handlers?.[route.activity] ?? handlers?.[route.invoke];
     if (typeof handler !== 'function')
       throw new Error(`Owner ausente para ${route.activity}.`);
+    const before = JSON.stringify({ body: current.body, entry: current.entry });
     const result = handler(current, route);
     if (result?.status === 'handoff') {
       current.pending = route.activity;
@@ -371,6 +537,10 @@ export function runDevelopChain(session, handlers, control = {}) {
     if (result?.entry) current.entry = { ...current.entry, ...result.entry };
     if (result?.status) current.entry.status = result.status;
     control.afterOwner?.(current, route);
+    if (route.activity === 'refinement' && before === JSON.stringify({ body: current.body, entry: current.entry })) {
+      current.pending = route.activity;
+      return { outcome: 'blocked', session: current, wait_for: null, reason: 'Owner não produziu avanço verificável; retomar após corrigir o registro.' };
+    }
   }
   throw new Error('Encadeamento excedeu o limite de passos.');
 }
@@ -397,6 +567,7 @@ export function executeDevelop(options) {
   };
   control.afterOwner = (session, route) => {
     options.persist?.(session, route);
+    if (route.activity === 'reconcile_requirements' && session.entry.requirements_reconciliation) options.synchronize?.(session, route);
     if (typeof options.rediscover === 'function') {
       const recovered = splitDiscovery(options.rediscover());
       session.body = recovered.body;
