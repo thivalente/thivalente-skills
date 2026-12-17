@@ -369,6 +369,24 @@ export function validateCheckpointTransfer(cardState, branchState) {
   return true;
 }
 
+// A proveniência não é aprovação de cenários: registra apenas o checkpoint
+// válido observado no corte da adoção e limita o aproveitamento à mesma revisão.
+export function makeLegacyAdoptionProvenance(state, sourceCommit, sourceRevision, targetNorm, authorization) {
+  validateState(state);
+  if (!nonempty(authorization) || state.scenario_approval || !['ready', 'development', 'done'].includes(state.phase) || !commitId(sourceCommit) || !digestId(sourceRevision) || !commitId(targetNorm) || targetNorm === state.norm_revision || !digestId(state.requirements?.revision))
+    throw new Error('Proveniência exige checkpoint publicado e válido anterior à adoção, com requisitos identificados.');
+  const checkpoints = Object.fromEntries(state.completed.map(stage => [stage, state.checkpoints[stage]]));
+  return { authorization, source_commit: sourceCommit, source_checkpoint_revision: sourceRevision, previous_norm_revision: state.norm_revision, adoption_norm_revision: targetNorm, requirements_revision: state.requirements.revision, phase: state.phase, completed: [...state.completed], checkpoints_hash: hash(JSON.stringify(checkpoints)) };
+}
+
+export function validLegacyAdoption(state, body) {
+  const proof = state?.harness_impact?.legacy_adoption;
+  if (!proof || !nonempty(proof.authorization) || state.scenario_approval || !commitId(proof.source_commit) || !digestId(proof.source_checkpoint_revision) || !commitId(proof.previous_norm_revision) || !commitId(proof.adoption_norm_revision) || !digestId(proof.requirements_revision) || !Array.isArray(proof.completed) || !['ready', 'development', 'done'].includes(proof.phase) || state.requirements?.revision !== proof.requirements_revision || requirementsRevision(body).revision !== proof.requirements_revision || proof.completed.some((stage, index) => state.completed?.[index] !== stage))
+    return false;
+  const checkpoints = Object.fromEntries(proof.completed.map(stage => [stage, state.checkpoints?.[stage]]));
+  return hash(JSON.stringify(checkpoints)) === proof.checkpoints_hash;
+}
+
 export function routeDevelop(entry, options = {}) {
   if (!entry?.item?.id) throw new Error('Identidade do card obrigatória.');
   const body = String(options.body ?? '');
@@ -381,6 +399,7 @@ export function routeDevelop(entry, options = {}) {
   if (entry.checkpoint_transfer)
     return route('reconcile_checkpoint', null, 'checkpoint_conflict', false);
   const approval = entry.state?.scenario_approval;
+  const legacyAdoption = validLegacyAdoption(entry.state, body);
   const approvedScenarios = approval && humanDecision(approval.decision) && references(approval.evidence) && references(approval.presentation_evidence) && validScenarios(approval.scenarios) && approval.requirements_revision === requirementsRevision(body).revision && (approval.pending == null || (Array.isArray(approval.pending) && approval.pending.length === 0));
   if ((entry.phase === 'development' && !['todo', 'in_progress', 'human_review', 'awaiting_merge'].includes(kind)) ||
       (entry.phase === 'ready' && !['analysis', 'analysis_review', 'ready', 'todo'].includes(kind)) ||
@@ -401,7 +420,7 @@ export function routeDevelop(entry, options = {}) {
       return route('reconcile_checkpoint', owner('project'));
     } catch { /* Sem decisão explícita e conteúdo verificável, não se presume aprovação. */ }
   }
-  if (entry.phase === 'development' && entry.state?.role !== 'aggregate' && !approvedScenarios)
+  if (entry.phase === 'development' && entry.state?.role !== 'aggregate' && !approvedScenarios && !legacyAdoption)
     return route('reconcile_checkpoint', null, 'readiness_required', false);
   if (entry.phase === 'done')
     return route('done', null, null, false);
@@ -416,7 +435,7 @@ export function routeDevelop(entry, options = {}) {
     const next = entry.next;
     return route(next, owner(next));
   }
-  if ((entry.phase === 'ready' || kind === 'ready') && !approvedScenarios)
+  if ((entry.phase === 'ready' || kind === 'ready') && !approvedScenarios && !legacyAdoption)
     return route('reconcile_checkpoint', null, 'readiness_required', false);
   if (kind === 'human_review' || (kind === 'analysis_review' && !intervention && entry.visual?.status !== 'awaiting_approval'))
     return route('reconcile_checkpoint', null, 'checkpoint_conflict', false);
@@ -434,7 +453,7 @@ export function routeDevelop(entry, options = {}) {
     if (selected)
       return route('development', owner(entry.branch ? 'spec' : 'project'));
     if (kind !== 'ready') {
-      if (!approvedScenarios)
+      if (!approvedScenarios && !legacyAdoption)
         return route('refinement', owner('refinement'));
       return route('ready', owner('ready'));
     }

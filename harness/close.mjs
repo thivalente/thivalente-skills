@@ -1,9 +1,9 @@
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { hash, inside, normalizeText, recordScenarioApproval as runtimeScenarioApproval, reconcileEditorialRequirements, isActiveFunctionalReconciliation, beginFunctionalReconciliation, approveFunctionalReconciliation, verifyPublication } from './runtime.mjs';
+import { hash, inside, normalizeText, recordScenarioApproval as runtimeScenarioApproval, reconcileEditorialRequirements, isActiveFunctionalReconciliation, beginFunctionalReconciliation, approveFunctionalReconciliation, makeLegacyAdoptionProvenance, verifyVisualReferences, requirementsRevision, verifyPublication } from './runtime.mjs';
 
 // Fechamento de etapa e persistência: único caminho que autoriza considerar
 // uma etapa concluída. O owner solicita; o runtime valida; o adaptador publica
@@ -110,6 +110,10 @@ export function checkAuthority(request, before, proposed) {
     reconciliation = true;
   }
   if (!reconciliation && (before.requirements_impact?.classification === 'functional' || proposed.requirements_impact?.classification === 'functional') && !same(before.requirements_impact, proposed.requirements_impact)) throw new Error('Análise funcional só muda pela reconciliação existente.');
+  const previousLegacy = before.harness_impact?.legacy_adoption;
+  const nextLegacy = proposed.harness_impact?.legacy_adoption;
+  if (previousLegacy && !same(previousLegacy, nextLegacy)) throw new Error('Proveniência de adoção não pode ser alterada ou removida.');
+  if (!previousLegacy && nextLegacy && same(before.norm_revision, proposed.norm_revision)) throw new Error('Proveniência histórica só pode ser registrada na adoção normativa.');
   if (!same(before.norm_revision, proposed.norm_revision)) checkReconciliation(request, kind, before, proposed);
   for (const field of fixed) if (!same(before[field], proposed[field])) throw new Error(`Campo de autoridade alterado sem transição prevista: ${field}`);
   if (!reconciliation && !same(before.scenario_approval, proposed.scenario_approval)) {
@@ -167,6 +171,7 @@ function validateTransition(request, current, runtime) {
   if (!stages.length && canonical(proposed.checkpoints) !== canonical(before.checkpoints)) throw new Error('Atualização não pode alterar `checkpoints`.');
   for (const stage of stages)
     if (proposed.checkpoints?.[stage]?.status !== 'done') throw new Error(`Checkpoint da etapa solicitada ausente: ${stage}`);
+  if (!before && proposed.harness_impact?.legacy_adoption) throw new Error('Checkpoint novo não pode declarar proveniência histórica.');
   if (!before && ['ready', 'development', 'done'].includes(proposed.phase) && (!proposed.scenario_approval || proposed.scenario_approval.requirements_revision !== proposed.requirements?.revision || (proposed.scenario_approval.pending?.length ?? 0) > 0))
     throw new Error('Checkpoint novo exige aprovação dos cenários para a revisão atual.');
   if (before) checkAuthority(request, before, proposed);
@@ -193,6 +198,13 @@ export async function closeStage({ request, runtime, adapter, timeoutMs } = {}) 
   try {
     if (request.expectedRevision !== current.revision) throw new Error(`expectedRevision desatualizada (destino em ${current.revision}).`);
     validateTransition(request, current, runtime);
+    const proof = proposed.harness_impact?.legacy_adoption;
+    if (proof && !current.state?.harness_impact?.legacy_adoption) {
+      if (!nonempty(request.reconciliation) || !current.state || current.state.norm_revision === proposed.norm_revision || typeof adapter.verifyLegacyAdoption !== 'function') throw new Error('Adoção histórica exige checkpoint publicado e verificação do adaptador.');
+      const expected = makeLegacyAdoptionProvenance(current.state, current.commit, current.revision, proposed.norm_revision, request.reconciliation);
+      if (!same(expected, proof)) throw new Error('Proveniência histórica diverge do checkpoint publicado.');
+      await adapter.verifyLegacyAdoption(current, proposed);
+    }
     await adapter.verifyScope(request.manifest, proposed, request.evidence);
   } catch (error) { return result('refused', { reason: message(error) }); }
 
@@ -258,6 +270,21 @@ export function gitAdapter({ repo, remote = 'origin', branch, checkpointPath, ex
       }
       if (hashContent(content) !== item.hash) throw new Error(`Hash da evidência diverge do conteúdo (LF normalizado): ${item.path}`);
     }
+  }
+
+  // Confere a instalação e o snapshot realmente vinculados ao checkpoint remoto
+  // anterior à adoção; nunca consulta outra revisão remota de normas.
+  async function verifyLegacyAdoption(current, proposed) {
+    const prior = current.state;
+    const previousProject = JSON.parse(await run(['show', `${current.commit}:.agents/project.json`]));
+    const config = previousProject.harness;
+    if (!config?.installation || config.source_revision !== prior.norm_revision || previousProject.work_items?.provider !== prior.work_item.provider || previousProject.work_items?.repository !== prior.work_item.repository || proposed.norm_revision === prior.norm_revision)
+      throw new Error('Configuração anterior não comprova a norma do checkpoint.');
+    const snapshot = prior.requirements?.snapshot;
+    if (!nonempty(snapshot) || snapshot.startsWith('/') || snapshot.includes('\\') || snapshot.includes(':') || snapshot.split('/').includes('..')) throw new Error('Snapshot anterior inválido.');
+    if (requirementsRevision(await run(['show', `${current.commit}:${snapshot}`])).revision !== prior.requirements.revision) throw new Error('Snapshot anterior diverge dos requisitos publicados.');
+    if (prior.visual?.status === 'approved') verifyVisualReferences(prior, args => execFileSync('git', args, { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }), current.commit);
+    else if (prior.visual?.status !== 'not_applicable' || !nonempty(prior.visual.reason)) throw new Error('Checkpoint anterior não comprova situação visual válida.');
   }
 
   async function verifyScope(manifest, state, evidence) {
@@ -342,5 +369,5 @@ export function gitAdapter({ repo, remote = 'origin', branch, checkpointPath, ex
     if (changed.length) await run(['reset', '-q', 'HEAD', '--', ...changed]);
   }
 
-  return { read: readRemote, readback: readRemote, verifyScope, publish, align, verifiesEvidence: true };
+  return { read: readRemote, readback: readRemote, verifyScope, verifyLegacyAdoption, publish, align, verifiesEvidence: true };
 }
