@@ -88,9 +88,11 @@ async function recover({ journal, executor, unit, d, onOrphan }) {
 
 const validLaunch = (l) => !!l && typeof l.command === 'string' && l.command !== '' && Array.isArray(l.args) && l.args.every((a) => typeof a === 'string');
 
-export async function runUnit({ unit, execution, decide, adapter, executor, journal, limits: given, cwd, worktree, signal, now = Date.now, sessionId = null, permission, onOrphan = 'wait', takeover }) {
+export async function runUnit({ unit, execution, decide, adapter, executor, journal, limits: given, cwd, worktree, signal, now = Date.now, sessionId = null, permission, review = null, onOrphan = 'wait', takeover }) {
   const limits = { ...DEFAULT_LIMITS, ...given, perLaunch: { ...DEFAULT_LIMITS.perLaunch, ...given?.perLaunch } };
   const out = (status, extra = {}) => ({ status, unit, ...extra });
+  if (review && (!(typeof review.scope === 'string' && review.scope.trim()) || !Array.isArray(review.references) || !review.references.length || review.references.some(x => typeof x !== 'string' || !x.trim()) || (review.focus != null && typeof review.focus !== 'string'))) return out('blocked', { reason: 'review_context_invalid' });
+  if (review && (adapter.reviewIsolation !== 'fresh-read-only' || adapter.unapplied?.({ readOnly: true })?.includes('readOnly'))) return out('blocked', { reason: 'review_isolation_unverified' });
   const authorization = journal.controlledAuthorization(unit);
   if (!authorization) return out('suspended', { reason: 'sem_autorizacao_controlada' });
   let susp = journal.suspension(unit);
@@ -128,7 +130,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       if (d.outcome === 'blocked') return out('blocked', { decision: d });
       if (d.outcome !== 'invoke') return out('stopped', { reason: d.outcome, decision: d });
 
-      const activity = d.route?.activity;
+      const activity = review ? `review:${d.route?.activity}` : d.route?.activity;
       const rev = revisionOf(d);
       const before = stageOf(d);
       const b = journal.budget(unit);
@@ -148,7 +150,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       const t0 = now();
       // Lançamento validado ANTES do begin: adaptador do projeto que lança ou devolve forma inválida não cobra nem abre operação.
       let launch;
-      try { launch = adapter.buildLaunch({ prompt: buildPrompt(unit, d), cwd, sessionId: sid, limits: { ...limits.perLaunch, ...(maxBudgetUsd > 0 ? { maxBudgetUsd } : {}) }, permission }); } catch (e) {
+      try { const prompt = review ? [`Revisão independente somente leitura da unidade ${unit}.`, `Escopo: ${review.scope}`, `Referências: ${review.references.join('; ')}`, `Foco: ${review.focus ?? 'revisão material do escopo'}`, 'Não corrija; relate apenas achados materiais com evidências.'].join('\n') : buildPrompt(unit, d); launch = adapter.buildLaunch({ prompt, cwd, sessionId: review ? null : sid, limits: { ...limits.perLaunch, ...(maxBudgetUsd > 0 ? { maxBudgetUsd } : {}) }, permission: review ? { ...permission, readOnly: true } : permission }); } catch (e) {
         return out('blocked', { reason: 'adapter_invalid', error: String(e?.message ?? e) });
       }
       if (!validLaunch(launch)) return out('blocked', { reason: 'adapter_invalid', error: 'buildLaunch deve devolver {command: string não vazia, args: string[]}' });
@@ -171,7 +173,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
         // Tempo, turnos, tokens e custo observados são cobrados mesmo em falha (por startedAt da operação).
         journal.consume(unit, { ms: Math.max(0, (res?.endedAtMs ?? now()) - (res?.startedAtMs ?? t0)), turns: p.turns ?? 0, tokens: p.tokens ?? null, costUsd: p.costUsd ?? null });
       }
-      sid = p.sessionId ?? sid;
+      if (!review) sid = p.sessionId ?? sid;
       if (!owner()) return lost(); // operação fica pendente para o dono atual reconciliar
 
       if (res.status === 'cancelled' || signal?.aborted) { journal.fail(opId, 'cancelado pelo usuário'); return out('cancelled'); }
@@ -187,6 +189,18 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       }
 
       if (!owner()) return lost(); // posse conferida antes de qualquer decide com efeitos
+      if (review) {
+        const fresh = await decide({ effects: false });
+        if (!owner()) return lost();
+        if (p.denied) { journal.fail(opId, 'permissão negada'); return { ...suspend('permission', 'permissão negada pela ferramenta'), status: 'blocked', stop: 3 }; }
+        if (p.quota) { journal.fail(opId, 'quota/rate-limit', { retryable: true }); return suspend('quota', 'quota ou rate-limit da ferramenta', { backoffMs: limits.quotaBackoffMs, until: now() + limits.quotaBackoffMs }, now() + limits.quotaBackoffMs); }
+        if (res.status !== 'exited' || res.exitCode !== 0 || !p.sessionId || p.sessionId === sessionId || revisionOf(fresh) !== rev) {
+          journal.fail(opId, 'revisão independente não comprovada');
+          return out('blocked', { reason: 'review_unverified', detail: { status: res.status, exitCode: res.exitCode, sessionPresent: !!p.sessionId, sameSession: !!p.sessionId && p.sessionId === sessionId, stale: revisionOf(fresh) !== rev } });
+        }
+        journal.confirm(opId, { sessionId: p.sessionId, revision: rev, scope: review.scope, focus: review.focus ?? null });
+        return out('reviewed', { review: { sessionId: p.sessionId, revision: rev, scope: review.scope, text: p.text ?? '' }, implementationSessionId: sessionId });
+      }
       const fresh = await decide({ effects: true });
       if (!owner()) return lost();
       const ok = res.status === 'exited' && res.exitCode === 0;

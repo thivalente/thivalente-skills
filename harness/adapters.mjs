@@ -30,8 +30,8 @@ const empty = { sessionId: null, costUsd: null, tokens: null, turns: null, denie
 export const claudeAdapter = {
   name: 'claude',
   buildLaunch({ prompt, sessionId, limits = {}, permission = {} }) {
-    const tools = ['Read', 'Glob', 'Grep', 'Edit', 'Write', ...(permission.commands ?? []).map((c) => `Bash(${c}:*)`)];
-    const denied = (permission.denyPaths ?? []).flatMap((p) => [`Edit(${p})`, `Write(${p})`]);
+    const tools = ['Read', 'Glob', 'Grep', ...(permission.readOnly ? [] : ['Edit', 'Write', ...(permission.commands ?? []).map((c) => `Bash(${c}:*)`)])];
+    const denied = [...(permission.readOnly ? ['Edit', 'Write', 'Bash'] : []), ...(permission.denyPaths ?? []).flatMap((p) => [`Edit(${p})`, `Write(${p})`])];
     const args = ['-p', '--output-format', 'json', '--permission-mode', 'dontAsk',
       '--permission-prompts', 'none', '--allowedTools', tools.join(',')];
     if (denied.length) args.push('--disallowedTools', denied.join(','));
@@ -39,7 +39,8 @@ export const claudeAdapter = {
     if (sessionId) args.push('--resume', sessionId);
     return { command: 'claude', args, env: {}, input: prompt };
   },
-  unapplied: () => [],
+  // A lista de ferramentas não comprova restrição de todos os recursos do host.
+  unapplied: (permission = {}) => permission.readOnly ? ['readOnly'] : [],
   parse(result) {
     const o = jsonLines(result.stdout).reverse().find((x) => x.type === 'result') ?? null;
     const text = String(o?.result ?? result.stdout ?? '');
@@ -67,8 +68,9 @@ export const claudeAdapter = {
 // O shim `codex.cmd` do Windows é resolvido pelo executor (comum a qualquer shim npm), não aqui.
 export const codexAdapter = {
   name: 'codex',
-  buildLaunch({ prompt, cwd, sessionId }) {
-    const sandbox = 'workspace-write';
+  reviewIsolation: 'fresh-read-only',
+  buildLaunch({ prompt, cwd, sessionId, permission = {} }) {
+    const sandbox = permission.readOnly ? 'read-only' : 'workspace-write';
     const args = sessionId
       ? ['exec', 'resume', '--json', '-c', `sandbox_mode="${sandbox}"`, sessionId, '-']
       : ['exec', '--json', '-s', sandbox, ...(cwd ? ['-C', cwd] : []), '-'];

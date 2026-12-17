@@ -208,3 +208,57 @@ export async function runTest({ command, args = [], cwd = process.cwd(), env, ex
     ...(observed.shimPath ? { shimPath: observed.shimPath } : {}),
   };
 }
+
+// Uma falha diagnóstica só é RED quando o relatório associa a asserção ao
+// teste exato. Erros de runner e outras falhas não provam o comportamento.
+export function inspectAssertionRed({ status, exitCode, report, test, expectedMessage } = {}) {
+  if (status !== 'exited' || !Number.isInteger(exitCode) || exitCode === 0 || !test?.trim() || !expectedMessage?.trim() || !['junit', 'trx'].includes(report?.format) || typeof report.text !== 'string')
+    return { valid: false, reason: 'execution_invalid' };
+  const parsed = readReport(report);
+  if (!parsed.summary || parsed.summary.tests !== 1 || parsed.summary.failed !== 1 || parsed.summary.skipped !== 0 || parsed.summary.cases[0]?.name !== test)
+    return { valid: false, reason: 'test_mismatch' };
+  if (report.format === 'trx') {
+    const results = [...report.text.matchAll(/<(?:[\w.-]+:)?UnitTestResult\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?UnitTestResult\s*>/gi)];
+    if (results.length !== 1) return { valid: false, reason: 'assertion_not_proven' };
+    const messages = [...results[0][1].matchAll(/<(?:[\w.-]+:)?Message\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?Message\s*>/gi)];
+    const stacks = [...results[0][1].matchAll(/<(?:[\w.-]+:)?StackTrace\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?StackTrace\s*>/gi)];
+    const text = value => decode(value.replace(/^\s*<!\[CDATA\[([\s\S]*)\]\]>\s*$/, '$1'));
+    if (messages.length !== 1 || stacks.length !== 1) return { valid: false, reason: 'assertion_not_proven' };
+    const message = text(messages[0][1]); const stack = text(stacks[0][1]);
+    const xunit = /Xunit\.Sdk\.(?:Equal|NotEqual|True|False|Contains|DoesNotContain|Throws|Empty|NotEmpty|Single|Null|NotNull|Same|NotSame|Collection|InRange|NotInRange|Matches|DoesNotMatch|StartsWith|EndsWith|IsType|IsNotType|All)Exception\b/.test(`${message} ${stack}`) || /^Assert\.(?:Equal|NotEqual|True|False|Contains|DoesNotContain|Throws|Empty|NotEmpty|Single|Null|NotNull|Same|NotSame|Collection|InRange|NotInRange|Matches|DoesNotMatch|StartsWith|EndsWith|IsType|IsNotType|All)\(\) Failure\b/.test(message.trim());
+    if (!message.includes(expectedMessage) || !xunit) return { valid: false, reason: 'assertion_not_proven' };
+    return { valid: true, test, type: 'xunit-trx', message };
+  }
+  let active = false; let failure = null; let root = null;
+  try {
+    walkXml(report.text, (local, attrs) => {
+      root ??= local;
+      if (local === 'testcase') active = attrs.name === test;
+      if (active && (local === 'failure' || local === 'error')) {
+        if (failure) throw new Error('multiple_failures');
+        failure = { kind: local, type: attrs.type ?? '', message: attrs.message ?? '' };
+      }
+    }, local => { if (local === 'testcase') active = false; });
+  } catch { return { valid: false, reason: 'report_invalid' }; }
+  const failureBodies = [...report.text.matchAll(/<failure\b[^>]*>([\s\S]*?)<\/failure\s*>/gi)];
+  const nodeAssertion = failure?.type === 'testCodeFailure' && failureBodies.length === 1 && /cause:\s*AssertionError\s*\[ERR_ASSERTION\]/.test(failureBodies[0][1]);
+  const typedAssertion = /(?:AssertionError|Assert(?:ion)?Exception|Xunit\.Sdk\.(?:Equal|NotEqual|True|False|Contains|DoesNotContain|Throws|Empty|NotEmpty|Single|Null|NotNull|Same|NotSame|Collection|InRange|NotInRange|Matches|DoesNotMatch|StartsWith|EndsWith|IsType|IsNotType|All)Exception)$/.test(failure?.type ?? '');
+  if (!['testsuite', 'testsuites'].includes(root) || failure?.kind !== 'failure' || !(typedAssertion || nodeAssertion) || !failure.message.includes(expectedMessage))
+    return { valid: false, reason: 'assertion_not_proven' };
+  return { valid: true, test, type: failure.type, message: failure.message };
+}
+
+// Compara metadados obtidos de recibos reais; a origem e a relação funcional
+// da mensagem com o defeito devem ser verificadas pelo owner/reviewer.
+export function verifyFailToPass({ red, green, testFile, changedFiles = [] } = {}) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (!red?.assertion?.valid || !red.platform || !red.versions || !red.normative?.source_revision || !red.normative?.bundle_digest || !red.referenceCommit || !green?.referenceCommit || !red.report?.sha256 || !green?.report?.sha256 || red.result !== 'failed' || red.stable !== true || green?.result !== 'passed' || green.stable !== true || !red.runId || !green.runId || red.runId === green.runId || !testFile || !red.inputs?.[testFile] || red.inputs[testFile] !== green.inputs?.[testFile] || red.platform !== green.platform || red.report.format !== green.report.format || !same(red.command, green.command) || !same(red.required, green.required) || !same(red.normative, green.normative) || !same(red.versions, green.versions) || !red.required?.includes(red.assertion.test))
+    return { valid: false, reason: 'receipts_diverge' };
+  const allowed = new Set(changedFiles);
+  if (allowed.has(testFile)) return { valid: false, reason: 'test_changed' };
+  const keys = new Set([...Object.keys(red.inputs ?? {}), ...Object.keys(green.inputs ?? {})]);
+  const unexpected = [...keys].filter(key => red.inputs?.[key] !== green.inputs?.[key] && !allowed.has(key));
+  if (unexpected.length) return { valid: false, reason: 'inputs_changed', files: unexpected.sort() };
+  if (![...allowed].some(key => red.inputs?.[key] !== green.inputs?.[key])) return { valid: false, reason: 'no_correction' };
+  return { valid: true, test: red.assertion.test };
+}
