@@ -22,6 +22,9 @@ const sourceFiles = {
   'doctor.mjs': 'tools/doctor.mjs',
   'issues.mjs': 'tools/issues.mjs',
 };
+// The execution norm is split per activity (Harness H-007): bundle every file under docs/rules.
+const ruleSources = execFileSync('git', ['ls-tree', '-r', '--name-only', revision, '--', 'docs/rules'], { cwd: repository, encoding: 'utf8' }).split('\n').filter(Boolean);
+for (const source of ruleSources) sourceFiles[`norms/rules/${source.slice('docs/rules/'.length)}`] = source;
 const files = {};
 for (const [target, source] of Object.entries(sourceFiles)) {
   // Read committed blobs, never stamp dirty source with a clean revision.

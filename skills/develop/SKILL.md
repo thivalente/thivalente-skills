@@ -9,7 +9,7 @@ Single `/develop <CARD>` entry. It instructs the AI to execute the activity the 
 
 This is the **assisted mode** of EXECUTION (section "Execution modes"). It works without the journal or coordinator and promises no automatic continuity, claims, process control or operational budget: if the session ends, the human runs the same command again. Controlled mode is a separate script (`develop.run`, outside the model) that this skill does not drive. A command that only injects text into the AI tool stays assisted.
 
-Read [configuration](references/configuration.md) before acting. Paths, owner names, checkpoint location and board status values come from the project. Do not assume a repository layout, a board column name or a stage-skill filename.
+Read [configuration](references/configuration.md), then the installed package's `norms/rules/core.md` and `norms/rules/entry.md`, before acting. Other norm sections named below are loaded by the owner that executes them, not by this entry. Paths, owner names, checkpoint location and board status values come from the project. Do not assume a repository layout, a board column name or a stage-skill filename.
 
 ## Entry
 
