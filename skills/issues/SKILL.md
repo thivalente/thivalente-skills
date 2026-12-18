@@ -11,8 +11,12 @@ Talk to the user in the language they use. Repository content, commands and code
 
 ## Locate
 
-1. Read `.agents/project.json`. The module is `<harness.installation>/issues.mjs`; verify the package first with the project's `develop.bootstrap` command when it exists. If the installation or the module is missing, report it and stop. Do not use a same-named copy elsewhere and do not edit the register by hand to emulate the command.
-2. The register path is `issues.register` when set, else `docs/ISSUES.md`. The module resolves it; pass `--root <project root>` when the working directory differs.
+1. Installation: `harness.installation` from the project's `.agents/project.json` when set (expand `~`); otherwise the installation named by the host binding that loaded this skill; otherwise the Harness installation that contains this file (two directories above it). The module is `<installation>/issues.mjs`. If the project names `develop.bootstrap`, verify the package with it first. If the module is missing, report it and stop. Do not use a same-named copy elsewhere and do not edit the register by hand to emulate the command.
+2. Run every command from the project root (the workspace of the conversation), or pass `--root <project root>`. The register path is `issues.register` when set, else `docs/ISSUES.md`; the module resolves it.
+
+## Host binding
+
+The installed skill is the only procedure. A host makes it reachable as `/issues` with a thin binding that names the installation and points here, never a copy of these instructions: a user skill named `issues` (for example `~/.cursor/skills/issues/SKILL.md` for Cursor, `~/.agents/skills/issues/SKILL.md` for Codex) or a project command file. Re-point the binding when a new installation is adopted.
 
 ## Invocation
 
