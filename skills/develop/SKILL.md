@@ -7,7 +7,7 @@ description: Unique entry to identify a work item, recover Harness state and exe
 
 Single `/develop <CARD>` entry. It instructs the AI to execute the activity the runtime indicates and to return to the entry. It does not own the lifecycle: phase, stage, completions and approvals belong to the published checkpoint; the next activity and every stop belong to the runtime and EXECUTION. Reuse installed skills, project configuration and existing gates; do not implement a second workflow.
 
-This is the **assisted mode** of EXECUTION (section "Modos de execução"). It works without the journal or coordinator and promises no automatic continuity, claims, process control or operational budget: if the session ends, the human runs the same command again. Controlled mode is a separate script (`develop.run`, outside the model) that this skill does not drive. A command that only injects text into the AI tool stays assisted.
+This is the **assisted mode** of EXECUTION (section "Execution modes"). It works without the journal or coordinator and promises no automatic continuity, claims, process control or operational budget: if the session ends, the human runs the same command again. Controlled mode is a separate script (`develop.run`, outside the model) that this skill does not drive. A command that only injects text into the AI tool stays assisted.
 
 Read [configuration](references/configuration.md) before acting. Paths, owner names, checkpoint location and board status values come from the project. Do not assume a repository layout, a board column name or a stage-skill filename.
 
@@ -33,9 +33,9 @@ An invalid identity, package, board mapping or checkpoint blocks the entry. Repo
 | `blocked` | Report the blocker. |
 | `stopped` (activity without a bound owner, e.g. `ready`/`decomposition` set to `null`) | Report the missing capability. Do not improvise a procedure. |
 
-Finishing an activity is not a stop. A stop happens only when the runtime returns a wait, a block or a missing-owner stop that EXECUTION lists under "Paradas"; the owner, this skill and a handoff do not declare one on their own account, and none of them names the "next skill to call".
+Finishing an activity is not a stop. A stop happens only when the runtime returns a wait, a block or a missing-owner stop that EXECUTION lists under "Stops"; the owner, this skill and a handoff do not declare one on their own account, and none of them names the "next skill to call".
 
-Before reporting a technical gate failure as blocked, follow EXECUTION, "Correção autônoma de bloqueios técnicos": investigate and attempt the minimal correction, including a pre-existing dependency when necessary; rerun affected checks and continue the same activity. Pre-existing or outside the original card is not by itself a reason to stop. Respect existing correction limits, permissions, and required gates. If a legitimate stop remains, report the concrete cause, evidence and attempts.
+Before reporting a technical gate failure as blocked, follow EXECUTION, "Autonomous correction of technical blockers": investigate and attempt the minimal correction, including a pre-existing dependency when necessary; rerun affected checks and continue the same activity. Pre-existing or outside the original card is not by itself a reason to stop. Respect existing correction limits, permissions, and required gates. If a legitimate stop remains, report the concrete cause, evidence and attempts.
 
 ## Activities
 
@@ -59,7 +59,7 @@ When the mocked frontend is ready to show, present it. A visual change request i
 
 ## Closing an activity
 
-Closure follows the single contract in EXECUTION, section "Fechamento de etapa e persistência (contrato único)": the owner requests the transition with verifiable evidence, the runtime validates, the project adapter publishes and confirms, and only then is the stage recorded. Local-only, failed or uncertain publication does not conclude the activity or release a human wait; query the real destination before repeating a write. The owner requests the closure through the project script `develop.close`; only its `closed` result concludes the stage, and the owner does not write the checkpoint. In `/develop`, after publishing, run the same entry again in this conversation: `invoke` hands over to the next owner and is not a wait. This skill neither restates nor extends that contract.
+Closure follows the single contract in EXECUTION, section "Stage closure and persistence (single contract)": the owner requests the transition with verifiable evidence, the runtime validates, the project adapter publishes and confirms, and only then is the stage recorded. Local-only, failed or uncertain publication does not conclude the activity or release a human wait; query the real destination before repeating a write. The owner requests the closure through the project script `develop.close`; only its `closed` result concludes the stage, and the owner does not write the checkpoint. In `/develop`, after publishing, run the same entry again in this conversation: `invoke` hands over to the next owner and is not a wait. This skill neither restates nor extends that contract.
 
 Paths come from `develop.checkpoint` and the `harness:checkpoint` card marker. Decomposition lives on that same checkpoint; this skill adds no other state.
 
@@ -67,11 +67,11 @@ Paths come from `develop.checkpoint` and the `harness:checkpoint` card marker. D
 
 The same `/develop <CARD>` resumes the last unfinished activity. Valid human authorization and visual approval are not requested again. After an interruption, reconcile published git, card comments and processes before repeating a write. Re-run the entry; do not restart refinement for a card already `REFINED` with `AC-…` criteria, and do not repeat a decomposition the checkpoint already records.
 
-Status transitions, human interventions and their authoritative publication follow EXECUTION, section "Fluxo do board e filas". The responsible owner interprets a material question or human reply and records its meaning, scope and attribution through the existing checkpoint/publication procedure. The entry mechanically confirms the published checkpoint before a review transition; publication failure blocks the transition. Do not ask the human to move columns or infer consent from a status. Preserve publication reconciliation and integrated acceptance after a confirmed merge.
+Status transitions, human interventions and their authoritative publication follow EXECUTION, section "Board flow and queues". The responsible owner interprets a material question or human reply and records its meaning, scope and attribution through the existing checkpoint/publication procedure. The entry mechanically confirms the published checkpoint before a review transition; publication failure blocks the transition. Do not ask the human to move columns or infer consent from a status. Preserve publication reconciliation and integrated acceptance after a confirmed merge.
 
 ## Limits
 
-- Technical correction limits come from the unit contract (EXECUTION, "Limites e repetição"); do not copy or renew them here.
+- Technical correction limits come from the unit contract (EXECUTION, "Limits and repetition"); do not copy or renew them here.
 - No Figma/Penpot as the approval artifact.
 - No implementation of a card the route did not select.
 - Session temporary files of delegated skills stay owned by those skills.
