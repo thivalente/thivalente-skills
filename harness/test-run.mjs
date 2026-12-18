@@ -1,15 +1,15 @@
-// Avaliação de execução de testes: veredito por contagem, nomes obrigatórios, timeout e cancelamento.
-// Só decide o resultado de UMA execução. NÃO guarda recibo, NÃO calcula hash de entradas, NÃO verifica validade:
-// quem tem baseline, escopo, entradas, versões de ferramenta e local do recibo é o consumidor
-// (`uc-evidence.mjs` do projeto), que grava estes campos no mesmo recibo `gate-<nome>.json`.
-// Sem dependências; o executor de processos (`executor.mjs`) é injetável e, por padrão, o do pacote.
+// Test-run evaluation: verdict by count, required names, timeout and cancellation.
+// Decides the result of ONE run only. Does NOT store a receipt, hash inputs, or check validity:
+// the consumer (`uc-evidence.mjs` of the project) owns baseline, scope, inputs, tool versions and receipt location,
+// and writes those fields on the same `gate-<name>.json` receipt.
+// No dependencies; the process executor (`executor.mjs`) is injectable and defaults to the package one.
 import { readFileSync, rmSync, statSync } from 'node:fs';
 
 export const RESULTS = ['passed', 'failed', 'timeout', 'cancelled', 'pending', 'no_tests', 'invalid_report', 'environment_changed'];
 export const REPORT_FORMATS = ['junit', 'trx'];
 
-// Formato node --test: TAP ("# tests N") ou resumo do reporter spec ("ℹ tests N").
-// Só o resumo final conta: usa a ÚLTIMA ocorrência de "tests N"; linhas anteriores são ignoradas.
+// node --test format: TAP ("# tests N") or spec reporter summary ("ℹ tests N").
+// Only the final summary counts: uses the LAST "tests N" occurrence; earlier lines are ignored.
 export function parseNodeTest(output) {
   const matches = [...output.matchAll(/^(?:#|ℹ)\s+tests\s+(\d+)/gm)];
   if (!matches.length) return { tests: null };
@@ -22,16 +22,16 @@ export function parseNodeTest(output) {
   return { tests: Number(last[1]), failed: field('fail') ?? 0, skipped: (field('skipped') ?? 0) + (field('todo') ?? 0) };
 }
 
-// Relatórios estruturados nativos das ferramentas. Formatos: 'junit' (Vitest, Playwright, node --test e qualquer emissor de JUnit XML)
-// e 'trx' (nativo do dotnet test; o logger junit do dotnet é de terceiros). Ambos devolvem {tests, failed, skipped, cases:[{name, status}]},
-// status passed|failed|skipped. As contagens vêm dos casos lidos, nunca dos atributos de resumo que o relatório declara.
-// Título exato de um teste = atributo `name` do testcase (junit) ou `testName` do UnitTestResult (trx); classname não entra.
+// Native structured reports from the tools. Formats: 'junit' (Vitest, Playwright, node --test and any JUnit XML emitter)
+// and 'trx' (native to dotnet test; the dotnet junit logger is third-party). Both return {tests, failed, skipped, cases:[{name, status}]},
+// status passed|failed|skipped. Counts come from the cases read, never from summary attributes the report declares.
+// Exact test title = testcase `name` attribute (junit) or UnitTestResult `testName` (trx); classname is not included.
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const decode = value => value.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (_, hex, dec, named) =>
   named ? ENTITIES[named.toLowerCase()] : String.fromCodePoint(hex ? parseInt(hex, 16) : Number(dec)));
 
-// Tokenizador mínimo, da esquerda para a direita: '<testcase>' dentro de CDATA ou comentário nunca vira elemento.
-// onOpen(local, attrs), onClose(local); lança Error em XML malformado ou desbalanceado.
+// Minimal left-to-right tokenizer: '<testcase>' inside CDATA or a comment never becomes an element.
+// onOpen(local, attrs), onClose(local); throws Error on malformed or unbalanced XML.
 function walkXml(text, onOpen, onClose) {
   const token = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<(\/?)(?:[\w.-]+:)?([\w.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/y;
   const attribute = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
@@ -41,7 +41,7 @@ function walkXml(text, onOpen, onClose) {
     const m = token.exec(text);
     if (!m) throw new Error('xml_malformed');
     const [, closing, local, raw, selfClosing] = m;
-    if (local === undefined) continue; // comentário, CDATA, instrução ou DOCTYPE
+    if (local === undefined) continue; // comment, CDATA, instruction or DOCTYPE
     if (closing) {
       if (stack.pop() !== local) throw new Error('xml_malformed');
       onClose(local);
@@ -69,7 +69,7 @@ export function parseJUnit(xml) {
   walkXml(xml, (local, attrs) => {
     root ??= local;
     if (local === 'testcase') {
-      if (current) throw new Error('nested_testcase'); // fail-closed: aninhado esconderia falha posterior
+      if (current) throw new Error('nested_testcase'); // fail-closed: nested would hide a later failure
       cases.push(current = { name: attrs.name ?? '', status: 'passed' });
     }
     else if (current && (local === 'failure' || local === 'error')) current.status = 'failed';
@@ -79,8 +79,8 @@ export function parseJUnit(xml) {
   return summarize(cases);
 }
 
-// TRX: outcome Passed aprova; NotExecuted é pulado; qualquer outro (Failed, Error, Timeout, Aborted, Inconclusive...) reprova.
-// Resultados dentro de InnerResults (agregados de testes orientados a dados) não são recontados.
+// TRX: outcome Passed passes; NotExecuted is skipped; any other (Failed, Error, Timeout, Aborted, Inconclusive...) fails.
+// Results inside InnerResults (data-driven test aggregates) are not recounted.
 export function parseTrx(xml) {
   const cases = [];
   let root = null;
@@ -97,7 +97,7 @@ export function parseTrx(xml) {
 
 const REPORT_PARSERS = { junit: parseJUnit, trx: parseTrx };
 
-// Lê o relatório observado ({format, text}). Texto ausente, vazio ou ilegível nunca aprova: devolve {invalid: motivo}.
+// Read the observed report ({format, text}). Missing, empty or unreadable text never passes: returns {invalid: reason}.
 export function readReport({ format, text } = {}) {
   const parser = REPORT_PARSERS[format];
   if (!parser) return { invalid: 'report_format_unknown' };
@@ -108,7 +108,7 @@ export function readReport({ format, text } = {}) {
   try { return { summary: parser(body) }; } catch { return { invalid: 'report_unreadable' }; }
 }
 
-// parse pode ser função (stdout, stderr) => número | {tests, failed}, ou regex com um grupo numérico.
+// parse may be a function (stdout, stderr) => number | {tests, failed}, or a regex with one numeric group.
 function countTests(parse, stdout, stderr) {
   const text = `${stdout ?? ''}\n${stderr ?? ''}`;
   let parsed;
@@ -122,8 +122,8 @@ function countTests(parse, stdout, stderr) {
   return { tests, failed: parsed?.failed ?? 0, skipped: parsed?.skipped ?? 0 };
 }
 
-// Um nome obrigatório só conta se é o título EXATO de um teste aprovado (ok / ✔), nunca em falha
-// e nunca com diretiva "# SKIP" ou "# TODO" (pulado não é aprovado).
+// A required name counts only if it is the EXACT title of a passed test (ok / ✔), never on failure
+// and never with a "# SKIP" or "# TODO" directive (skipped is not passed).
 export function passedNames(output, names) {
   const titles = output.split(/\r?\n/).map(l => l.trim()).flatMap(l => {
     const m = /^ok\s+\d+\s+-\s+(.*?)(?:\s+#\s*(.*))?$/.exec(l) ?? /^✔\s+(.*?)(?:\s+\([\d.]+ms\))?(?:\s+#\s*(.*))?$/.exec(l);
@@ -132,7 +132,7 @@ export function passedNames(output, names) {
   return names.filter(name => titles.includes(name));
 }
 
-// Nome aprovado no relatório: ao menos um caso com esse nome aprovado e nenhum caso com o mesmo nome reprovado.
+// Name passed in the report: at least one case with that name passed and none with the same name failed.
 export function reportPassedNames(summary, names) {
   return names.filter(name => {
     const same = summary.cases.filter(c => c.name === name);
@@ -140,11 +140,11 @@ export function reportPassedNames(summary, names) {
   });
 }
 
-// expect.min_tests: padrão 1 (exit 0 com zero testes não é aprovado). `0` declara um gate de validação sem contagem
-// (validador, preflight): a contagem deixa de ser exigida, mas falha, timeout e cancelamento continuam valendo.
-// Nomes obrigatórios só existem com contagem (min_tests >= 1).
-// `report` ({format, text}; text null se o arquivo não existe) troca a fonte de contagem e de títulos: em vez do stdout, vale o relatório
-// estruturado da ferramenta. O resto (min_tests, nomes exatos, pulado não aprova, falha reprova) é idêntico para todos os formatos.
+// expect.min_tests: default 1 (exit 0 with zero tests is not a pass). `0` declares a validation gate without a count
+// (validator, preflight): the count is no longer required, but failure, timeout and cancellation still apply.
+// Required names exist only with a count (min_tests >= 1).
+// `report` ({format, text}; text null if the file does not exist) switches the source of counts and titles: instead of stdout, the tool's
+// structured report is used. The rest (min_tests, exact names, skipped does not pass, failure fails) is identical for every format.
 export function evaluate({ status, exitCode, stdout = '', stderr = '', expect = {}, report }) {
   if (status === 'timeout') return { result: 'timeout', tests: null };
   if (status === 'cancelled') return { result: 'cancelled', tests: null };
@@ -167,11 +167,11 @@ export function evaluate({ status, exitCode, stdout = '', stderr = '', expect = 
   return { result: 'passed', tests: executed };
 }
 
-// Executa o comando (sem shell) com timeout/cancelamento e avalia. Devolve o veredito mais o bruto observado.
-// `executor` é runProcess do pacote (o chamador passa a versão verificada); `onOutput({stream, chunk})` espelha a saída.
-// `report` = {format, path}: caminho ABSOLUTO que o comando do projeto grava (o consumidor valida que é relativo e dentro do repositório).
-// O arquivo é apagado antes da execução; o que existir depois foi criado por ela. O texto lido é avaliado e o caminho devolvido em `report`.
-// Ausente => null (report_missing). Diretório, ilegível ou acima do teto => undefined (report_unreadable). Nunca lança.
+// Run the command (no shell) with timeout/cancellation and evaluate. Returns the verdict plus the observed raw output.
+// `executor` is the package runProcess (the caller passes the verified version); `onOutput({stream, chunk})` mirrors output.
+// `report` = {format, path}: ABSOLUTE path the project command writes (the consumer validates it is relative and inside the repository).
+// The file is deleted before the run; whatever exists afterwards was created by it. The text read is evaluated and the path returned in `report`.
+// Missing => null (report_missing). Directory, unreadable or over the cap => undefined (report_unreadable). Never throws.
 function readReportFile(path, maxBytes) {
   let st;
   try { st = statSync(path); } catch { return null; }
@@ -209,8 +209,8 @@ export async function runTest({ command, args = [], cwd = process.cwd(), env, ex
   };
 }
 
-// Uma falha diagnóstica só é RED quando o relatório associa a asserção ao
-// teste exato. Erros de runner e outras falhas não provam o comportamento.
+// A diagnostic failure is RED only when the report ties the assertion to the
+// exact test. Runner errors and other failures do not prove the behaviour.
 export function inspectAssertionRed({ status, exitCode, report, test, expectedMessage } = {}) {
   if (status !== 'exited' || !Number.isInteger(exitCode) || exitCode === 0 || !test?.trim() || !expectedMessage?.trim() || !['junit', 'trx'].includes(report?.format) || typeof report.text !== 'string')
     return { valid: false, reason: 'execution_invalid' };
@@ -248,8 +248,8 @@ export function inspectAssertionRed({ status, exitCode, report, test, expectedMe
   return { valid: true, test, type: failure.type, message: failure.message };
 }
 
-// Compara metadados obtidos de recibos reais; a origem e a relação funcional
-// da mensagem com o defeito devem ser verificadas pelo owner/reviewer.
+// Compare metadata taken from real receipts; origin and the functional relation
+// of the message to the defect must be verified by the owner/reviewer.
 export function verifyFailToPass({ red, green, testFile, changedFiles = [] } = {}) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   if (!red?.assertion?.valid || !red.platform || !red.versions || !red.normative?.source_revision || !red.normative?.bundle_digest || !red.referenceCommit || !green?.referenceCommit || !red.report?.sha256 || !green?.report?.sha256 || red.result !== 'failed' || red.stable !== true || green?.result !== 'passed' || green.stable !== true || !red.runId || !green.runId || red.runId === green.runId || !testFile || !red.inputs?.[testFile] || red.inputs[testFile] !== green.inputs?.[testFile] || red.platform !== green.platform || red.report.format !== green.report.format || !same(red.command, green.command) || !same(red.required, green.required) || !same(red.normative, green.normative) || !same(red.versions, green.versions) || !red.required?.includes(red.assertion.test))

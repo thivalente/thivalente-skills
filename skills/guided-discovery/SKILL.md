@@ -131,17 +131,17 @@ the sequence reaches a discarded question, show the exact question text that was
 planned and the reason in one short line. Then continue to the next question:
 
 ```yaml
-Q8 (8 de 12) — Como o sistema deve tratar os lançamentos futuros?
-Descartada: essa decisão já foi definida pela resposta da Q2.
+Q8 (8 of 12) — How should the system treat future entries?
+Discarded: that decision was already settled by the answer to Q2.
 
-Q9 (9 de 12) — Como o usuário deve editar uma recorrência?
-Descartada: deixou de ser necessária após a mudança de escopo.
+Q9 (9 of 12) — How should the user edit a recurrence?
+Discarded: no longer needed after the scope change.
 
-Q10 (10 de 12) — Como deve funcionar o cadastro manual?
+Q10 (10 of 12) — How should manual registration work?
 ```
 
-The original question text must be shown. Do not write “pergunta original” as a
-placeholder.
+Show the original question text in the user's language. Do not write a
+placeholder such as “original question”.
 
 ### Major route change
 

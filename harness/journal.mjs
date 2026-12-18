@@ -1,11 +1,11 @@
-// Diário SQLite local do coordenador. Guarda SOMENTE operações, tentativas, processos,
-// reservas, orçamento operacional, suspensões e recibos, ligados à identidade da unidade
-// (`provider:repository:itemId[:unit]`) e à revisão esperada do checkpoint. Nunca guarda
-// fase/etapa nem decide a próxima atividade: o checkpoint publicado é a única autoridade.
-// Exige Node >= 22.13 (módulo embutido `node:sqlite`; em 22.5-22.12 exigia --experimental-sqlite); sem dependências npm.
-// Localização do arquivo: decidida por quem chama. Sugestão (não implementada aqui):
-// `<home>/.agents/harness/journal.sqlite`, única por usuário/instalação.
-// Ausência de diário ou de registro NUNCA autoriza nada; quem chama suspende a unidade.
+// Local SQLite journal for the coordinator. Stores ONLY operations, attempts, processes,
+// reservations, operational budget, suspensions and receipts, tied to the unit identity
+// (`provider:repository:itemId[:unit]`) and the expected checkpoint revision. Never stores
+// phase/stage or decides the next activity: the published checkpoint is the only authority.
+// Requires Node >= 22.13 (built-in `node:sqlite`; 22.5-22.12 needed --experimental-sqlite); no npm dependencies.
+// File location: decided by the caller. Suggestion (not implemented here):
+// `<home>/.agents/harness/journal.sqlite`, one per user/installation.
+// Absence of a journal or of a record NEVER authorizes anything; the caller suspends the unit.
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS suspensions(unit TEXT PRIMARY KEY, reason TEXT, kind 
 CREATE TABLE IF NOT EXISTS transfers(id TEXT PRIMARY KEY, unit TEXT, receipt TEXT, at INTEGER);
 `;
 
-// Gravidade das suspensões: uma suspensão posterior nunca rebaixa a anterior mais grave.
+// Suspension severity: a later suspension never downgrades a more severe earlier one.
 const SEVERITY = { quota: 1, 'no-progress': 2, budget: 3, manual: 3, transfer: 4, permission: 5 };
 
 const n = (v) => (v === undefined ? null : v);
@@ -36,14 +36,14 @@ const j = (v) => (v === undefined ? null : JSON.stringify(v));
 const unj = (s) => (s == null ? null : JSON.parse(s));
 const filled = (s) => typeof s === 'string' && s.trim() !== '';
 const need = (cond, msg) => { if (!cond) throw new Error(msg); };
-// Texto de erro/nota: string passa direto; Error usa a mensagem; objeto vira JSON (nunca "[object Object]").
+// Error/note text: a string passes through; Error uses the message; an object becomes JSON (never "[object Object]").
 const text = (v) => (v == null ? null : typeof v === 'string' ? v : v instanceof Error ? v.message : JSON.stringify(v));
 const owner = (p, s) => (p == null ? null : { pid: p, startedAtMs: s });
 
 export const MIN_NODE = [22, 13];
 export function assertNodeVersion(version = process.versions.node) {
   const [maj, min] = String(version).split('.').map(Number);
-  need(maj > MIN_NODE[0] || (maj === MIN_NODE[0] && min >= MIN_NODE[1]), `diário: exige Node >= ${MIN_NODE.join('.')} (encontrado ${version}); sem isso o módulo node:sqlite não está disponível`);
+  need(maj > MIN_NODE[0] || (maj === MIN_NODE[0] && min >= MIN_NODE[1]), `journal: requires Node >= ${MIN_NODE.join('.')} (found ${version}); without it the node:sqlite module is unavailable`);
 }
 
 export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion } = {}) {
@@ -52,16 +52,16 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
   db.exec('PRAGMA busy_timeout = 5000');
   try {
     db.exec('PRAGMA journal_mode = WAL');
-    // Criação e verificação na mesma transação: aberturas concorrentes não corrompem nem duplicam o schema.
+    // Create and verify in the same transaction: concurrent opens neither corrupt nor duplicate the schema.
     db.exec('BEGIN IMMEDIATE');
     try {
       const v = db.prepare('PRAGMA user_version').get().user_version;
       const tables = db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table'").get().n;
-      need(v <= SCHEMA_VERSION, `diário: schema v${v} é mais novo que o suportado (v${SCHEMA_VERSION})`);
-      need(v === 0 ? tables === 0 : v === SCHEMA_VERSION, `diário: schema desconhecido (v${v})`);
+      need(v <= SCHEMA_VERSION, `journal: schema v${v} is newer than supported (v${SCHEMA_VERSION})`);
+      need(v === 0 ? tables === 0 : v === SCHEMA_VERSION, `journal: unknown schema (v${v})`);
       if (v === 0) { db.exec(SCHEMA); db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`); }
       db.exec('COMMIT');
-    } catch (e) { try { db.exec('ROLLBACK'); } catch { /* sem transação */ } throw e; }
+    } catch (e) { try { db.exec('ROLLBACK'); } catch { /* no transaction */ } throw e; }
   } catch (e) { db.close(); throw e; }
 
   const q = (sql) => db.prepare(sql);
@@ -69,10 +69,10 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
     db.exec('BEGIN IMMEDIATE');
     try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
   };
-  const op = (opId) => { const o = q('SELECT * FROM ops WHERE id=?').get(opId); need(o, `operação desconhecida: ${opId}`); return o; };
+  const op = (opId) => { const o = q('SELECT * FROM ops WHERE id=?').get(opId); need(o, `unknown operation: ${opId}`); return o; };
   const move = (opId, to, from, set) => tx(() => {
     const o = op(opId);
-    need(from.includes(o.status), `transição inválida: ${o.status} -> ${to}`);
+    need(from.includes(o.status), `invalid transition: ${o.status} -> ${to}`);
     q('UPDATE ops SET status=?, result=?, error=?, retryable=?, evidence=?, updated=? WHERE id=?')
       .run(to, n(set.result ?? o.result), n(set.error ?? o.error), n(set.retryable ?? o.retryable), n(set.evidence ?? o.evidence), now(), opId);
   });
@@ -84,7 +84,7 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
   const consumeIn = (unit, { launches = 0, ms = 0, turns = 0, tokens = null, costUsd = null } = {}) => {
     const b = budgetRow(unit);
     q('INSERT OR REPLACE INTO budget(unit, launches, ms, turns, tokens, cost_usd, allow_launches, allow_ms) VALUES(?,?,?,?,?,?,?,?)')
-      .run(unit, b.launches + launches, b.ms + ms, b.turns + turns, tokens == null ? b.tokens : (b.tokens ?? 0) + tokens, // desconhecido permanece null
+      .run(unit, b.launches + launches, b.ms + ms, b.turns + turns, tokens == null ? b.tokens : (b.tokens ?? 0) + tokens, // unknown stays null
         costUsd == null ? b.costUsd : (b.costUsd ?? 0) + costUsd, b.allowance.launches, b.allowance.ms);
   };
   const holder = (unit) => {
@@ -93,9 +93,9 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
   };
   const sameOwner = (a, b) => (a == null && b == null) || (a != null && b != null && a.pid === b.pid && a.startedAtMs === b.startedAtMs);
   const suspendIn = (unit, reason, { kind = 'manual', until = null } = {}) => {
-    need(filled(unit) && filled(reason), 'suspend exige unit e reason');
+    need(filled(unit) && filled(reason), 'suspend requires unit and reason');
     const cur = q('SELECT kind FROM suspensions WHERE unit=?').get(unit);
-    if (cur && (SEVERITY[cur.kind] ?? 3) > (SEVERITY[kind] ?? 3)) return false; // mantém a mais grave
+    if (cur && (SEVERITY[cur.kind] ?? 3) > (SEVERITY[kind] ?? 3)) return false; // keep the more severe one
     q('INSERT OR REPLACE INTO suspensions(unit, reason, kind, at, until) VALUES(?,?,?,?,?)').run(unit, reason, kind, now(), n(until));
     return true;
   };
@@ -110,10 +110,10 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
   };
 
   return {
-    // `owner` = identidade ({pid, startedAtMs}) do processo do coordenador que reservou.
-    // Mesma execution: idempotente só com o MESMO owner; owner diferente (outro processo) é recusado.
+    // `owner` = identity ({pid, startedAtMs}) of the coordinator process that reserved.
+    // Same execution: idempotent only with the SAME owner; a different owner (another process) is refused.
     reserve({ unit, worktree, revision, execution, owner: o }) {
-      need(filled(unit) && filled(execution), 'reserve exige unit e execution');
+      need(filled(unit) && filled(execution), 'reserve requires unit and execution');
       return tx(() => {
         const h = holder(unit);
         if (h && (h.execution !== execution || !sameOwner(h.owner, o ?? null))) return { ok: false, reason: 'held', holder: h };
@@ -125,13 +125,13 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
     release: (unit, execution) => tx(() => q('DELETE FROM reservations WHERE unit=? AND execution=?').run(unit, execution).changes > 0),
     holder,
 
-    // `consume` e `attempt` (opcionais) entram na MESMA transação: não há lançamento sem cobrança.
+    // Optional `consume` and `attempt` enter the SAME transaction: there is no launch without a charge.
     begin({ execution, unit, revision, activity, kind, detail, consume, attempt }) {
-      need(filled(execution) && filled(unit) && filled(revision), 'begin exige execution, unit e revision');
+      need(filled(execution) && filled(unit) && filled(revision), 'begin requires execution, unit and revision');
       return tx(() => {
-        need(holder(unit)?.execution === execution, `unidade ${unit} não está reservada para a execução ${execution}`);
+        need(holder(unit)?.execution === execution, `unit ${unit} is not reserved for execution ${execution}`);
         need(!q("SELECT 1 FROM ops WHERE unit=? AND status='uncertain'").get(unit),
-          `unidade ${unit} tem operação incerta: reconciliar (resolve) antes de novo efeito`);
+          `unit ${unit} has an uncertain operation: reconcile (resolve) before a new effect`);
         const opId = id();
         q("INSERT INTO ops(id, execution, unit, revision, activity, kind, detail, status, at, updated) VALUES(?,?,?,?,?,?,?, 'pending', ?, ?)")
           .run(opId, execution, unit, revision, n(activity), n(kind), j(detail), now(), now());
@@ -148,8 +148,8 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
       move(opId, 'failed', ['pending'], { error: text(error), retryable: retryable ? 1 : 0 }),
     uncertain: (opId, note) => move(opId, 'uncertain', ['pending'], { error: text(note) }),
     resolve(opId, outcome, evidence) {
-      need(outcome === 'confirmed' || outcome === 'failed', 'resolve: outcome deve ser confirmed ou failed');
-      need(evidence != null && evidence !== '', 'resolve exige evidência da reconciliação');
+      need(outcome === 'confirmed' || outcome === 'failed', 'resolve: outcome must be confirmed or failed');
+      need(evidence != null && evidence !== '', 'resolve requires reconciliation evidence');
       move(opId, outcome, ['uncertain'], { evidence: j(evidence) });
     },
     pendingOps,
@@ -167,10 +167,10 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
     },
     op: (opId) => ({ ...op(opId), detail: unj(op(opId).detail) }),
 
-    // Upsert por (op, pid): campos ausentes preservam o valor anterior (identidade refinada, árvore observada depois).
+    // Upsert by (op, pid): missing fields keep the previous value (refined identity, tree observed later).
     recordProcess(opId, { pid, startedAtMs, command, tree }) {
       op(opId);
-      need(Number.isInteger(pid), 'recordProcess exige pid');
+      need(Number.isInteger(pid), 'recordProcess requires pid');
       q(`INSERT INTO processes(op_id, pid, started_at_ms, command, tree) VALUES(?,?,?,?,?)
          ON CONFLICT(op_id, pid) DO UPDATE SET started_at_ms = coalesce(excluded.started_at_ms, started_at_ms),
            command = coalesce(excluded.command, command), tree = coalesce(excluded.tree, tree)`)
@@ -198,7 +198,7 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
 
     suspend,
     suspension: (unit) => { const s = q('SELECT unit, reason, kind, at, until FROM suspensions WHERE unit=?').get(unit); return s ? { ...s } : null; },
-    // Só levanta suspensão por quota com `until` vencido; registra a operação para auditoria. Nunca levanta outra.
+    // Lifts only a quota suspension whose `until` has elapsed; records the operation for audit. Never lifts another.
     expireSuspension: (unit, atMs) => tx(() => {
       const s = q('SELECT kind, until FROM suspensions WHERE unit=?').get(unit);
       if (!s || s.kind !== 'quota' || s.until == null || s.until > atMs) return false;
@@ -207,13 +207,13 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
         .run(id(), 'sistema', unit, 'quota-expired', j({ until: s.until }), now(), now());
       return true;
     }),
-    // Devolve a cobrança de um lançamento que NÃO chegou a existir (falha de ambiente: ferramenta ausente/shim). Decrementa 1
-    // lançamento e 1 tentativa (unidade, atividade, revisão da operação), nunca abaixo de zero, e marca a operação para não
-    // devolver duas vezes. Só vale para operação de lançamento já encerrada (failed) ou ainda pendente; nunca incerta/confirmada.
+    // Refunds the charge of a launch that NEVER came to exist (environment failure: missing tool/shim). Decrements 1
+    // launch and 1 attempt (unit, activity, operation revision), never below zero, and marks the operation so it is not
+    // refunded twice. Only for a launch already closed (failed) or still pending; never uncertain/confirmed.
     refund(opId) {
       return tx(() => {
         const o = op(opId);
-        need(['pending', 'failed'].includes(o.status), `refund: operação ${o.status} não pode ser devolvida`);
+        need(['pending', 'failed'].includes(o.status), `refund: operation ${o.status} cannot be refunded`);
         if (unj(o.evidence)?.refunded) return false;
         q('UPDATE budget SET launches = max(0, launches - 1) WHERE unit=?').run(o.unit);
         q('UPDATE attempts SET count = max(0, count - 1) WHERE unit=? AND activity=? AND revision=?').run(o.unit, o.activity ?? '', o.revision);
@@ -221,14 +221,14 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
         return true;
       });
     },
-    // Só com referência humana. `extend` AUMENTA o teto efetivo da unidade (persistido; ver budget().allowance).
-    // A retomada HUMANA autorizada zera as TENTATIVAS "sem progresso" da unidade (senão re-suspende na hora, pois attempts da
-    // (unidade, atividade, revisão) persistem). NUNCA zera orçamento (launches/ms/turnos/tokens/custo) nem o allowance, que só
-    // cresce por `extend`: o humano reabre a repetição, não o gasto.
+    // Only with a human reference. `extend` INCREASES the unit's effective cap (persisted; see budget().allowance).
+    // Authorized HUMAN resume zeros the unit's "no-progress" ATTEMPTS (otherwise it re-suspends immediately, because attempts of
+    // (unit, activity, revision) persist). NEVER zeros budget (launches/ms/turns/tokens/cost) nor the allowance, which only
+    // grows via `extend`: the human reopens repetition, not spend.
     resume(unit, authorizationRef, { extend } = {}) {
-      need(filled(authorizationRef), 'resume exige referência de autorização humana');
+      need(filled(authorizationRef), 'resume requires a human authorization reference');
       const add = { launches: extend?.launches ?? 0, ms: extend?.ms ?? 0 };
-      need(Number.isInteger(add.launches) && add.launches >= 0 && Number.isFinite(add.ms) && add.ms >= 0, 'extend exige valores não negativos');
+      need(Number.isInteger(add.launches) && add.launches >= 0 && Number.isFinite(add.ms) && add.ms >= 0, 'extend requires non-negative values');
       tx(() => {
         q('INSERT INTO ops(id, execution, unit, revision, kind, detail, status, at, updated) VALUES(?, ?, ?, NULL, ?, ?, ?, ?, ?)')
           .run(id(), 'humano', unit, 'resume', j({ authorizationRef, extend: extend ?? null }), 'confirmed', now(), now());
@@ -242,15 +242,15 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
     },
 
     authorizeControlled(unit, { by, reference, checkpointRevision }) {
-      need(filled(by) && filled(reference) && filled(checkpointRevision), 'authorizeControlled exige by, reference e checkpointRevision');
+      need(filled(by) && filled(reference) && filled(checkpointRevision), 'authorizeControlled requires by, reference and checkpointRevision');
       const opId = id();
       q("INSERT INTO ops(id, execution, unit, revision, kind, detail, status, at, updated) VALUES(?,?,?,?, 'authorize-controlled', ?, 'confirmed', ?, ?)")
         .run(opId, by, unit, checkpointRevision, j({ by, reference }), now(), now());
       return opId;
     },
-    // Sem expiração automática: vale até `revoke`. Devolve a autorização registrada (by, reference, revisão do checkpoint).
+    // No automatic expiry: valid until `revoke`. Returns the recorded authorization (by, reference, checkpoint revision).
     revokeControlled(unit, { by, reference }) {
-      need(filled(by) && filled(reference), 'revokeControlled exige by e reference');
+      need(filled(by) && filled(reference), 'revokeControlled requires by and reference');
       const opId = id();
       q("INSERT INTO ops(id, execution, unit, kind, detail, status, at, updated) VALUES(?,?,?, 'revoke-controlled', ?, 'confirmed', ?, ?)")
         .run(opId, by, unit, j({ by, reference }), now(), now());
@@ -266,13 +266,13 @@ export function openJournal(path, { now = Date.now, id = randomUUID, nodeVersion
       const hash = createHash('sha256').update(JSON.stringify(body)).digest('hex');
       return Object.freeze({ ...body, budget: Object.freeze(body.budget), opIds: Object.freeze(body.opIds), hash });
     },
-    // Só evidência: não altera orçamento nem reservas. Unidade sem registro local fica suspensa até resume.
+    // Evidence only: does not change budget or reservations. A unit with no local record stays suspended until resume.
     importTransfer(receipt) {
-      need(receipt && filled(receipt.unit), 'recibo inválido');
+      need(receipt && filled(receipt.unit), 'invalid receipt');
       return tx(() => {
         q('INSERT INTO transfers(id, unit, receipt, at) VALUES(?,?,?,?)').run(id(), receipt.unit, j(receipt), now());
         const known = !!q('SELECT 1 FROM ops WHERE unit=? LIMIT 1').get(receipt.unit);
-        if (!known) suspendIn(receipt.unit, 'importação de recibo de transferência desconhecida', { kind: 'transfer' });
+        if (!known) suspendIn(receipt.unit, 'unknown transfer-receipt import', { kind: 'transfer' });
         return { known, suspended: !known };
       });
     },

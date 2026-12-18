@@ -1,32 +1,32 @@
-// Adaptadores MÍNIMOS de ferramentas de IA: só traduzem interface (linha de comando e saída).
-// Sem regra de etapa, sem decisão de fluxo. O núcleo e o `harness-run` não conhecem nenhum deles: o projeto escolhe o
-// adaptador por NOME (`builtinAdapters` abaixo, ou módulo próprio declarado no projeto; ver harness-run). Flags conferidas por
-// `claude --help` (2.1.341) e `codex exec --help` / `codex exec resume --help` (0.175.0). O formato de SAÍDA de parse foi
-// conferido contra uma execução real mínima de cada ferramenta (fixtures inline em adapters.test.mjs); formatos de
-// erro/quota/negação reais NÃO foram capturados: por isso permissão negada e quota por TEXTO só valem em falha (exit != 0,
-// is_error ou evento de erro), nunca por substring em saída de sucesso.
-// Contrato (módulo de adaptador = export default de um objeto com estes três membros):
+// MINIMAL AI-tool adapters: they only translate interface (command line and output).
+// No stage rule, no flow decision. The core and `harness-run` know none of them: the project chooses the
+// adapter by NAME (`builtinAdapters` below, or a project-declared module; see harness-run). Flags checked via
+// `claude --help` (2.1.341) and `codex exec --help` / `codex exec resume --help` (0.175.0). The parse OUTPUT format was
+// checked against a real minimal run of each tool (inline fixtures in adapters.test.mjs); real
+// error/quota/denial formats were NOT captured: so text-based permission denied and quota only apply on failure (exit != 0,
+// is_error or error event), never by substring on a success output.
+// Contract (adapter module = default export of an object with these three members):
 //   name: string
 //   buildLaunch({prompt, cwd, sessionId, limits, permission}) -> {command, args, env, input}
-//   parse(result de runProcess) -> {sessionId, costUsd, tokens, turns, denied, quota, text}
-//   unapplied(permission) -> string[]   (OPCIONAL) nomes das intenções neutras que o adaptador NÃO aplica
-//     (`denyPaths`, `commands`); vazio ou ausente = aplica tudo. Só informa: quem recusa ou aceita é o chamador (`harness-run`).
-// `permission` é uma INTENÇÃO NEUTRA, igual para todos: {denyPaths: [glob], commands: [linha de comando]} = o owner edita o
-// trabalho, não os caminhos negados, e pode rodar só os comandos listados. Cada adaptador a traduz para a sua ferramenta
-// (ou a ignora, se a ferramenta não tem equivalente). Comandos/executáveis do shim (.cmd) são resolvidos pelo executor.
-// O prompt vai por stdin (`input`), nunca na linha de comando. Retomada só por ID explícito.
+//   parse(runProcess result) -> {sessionId, costUsd, tokens, turns, denied, quota, text}
+//   unapplied(permission) -> string[]   (OPTIONAL) names of the neutral intents the adapter does NOT apply
+//     (`denyPaths`, `commands`); empty or missing = applies everything. Informational only: the caller (`harness-run`) refuses or accepts.
+// `permission` is a NEUTRAL INTENT, the same for all: {denyPaths: [glob], commands: [command line]} = the owner edits the
+// work, not the denied paths, and may run only the listed commands. Each adapter translates it to its tool
+// (or ignores it if the tool has no equivalent). Shim (.cmd) commands/executables are resolved by the executor.
+// The prompt goes on stdin (`input`), never on the command line. Resume only by explicit ID.
 
 const QUOTA = /rate.?limit|usage limit|quota|overloaded|too many requests|\b429\b/i;
 const DENIED = /permission denied|PERMISSION_DENIED|not permitted|requires approval/i;
 
 const lines = (s) => String(s ?? '').split(/\r?\n/).filter((l) => l.trim().startsWith('{'));
 const jsonLines = (s) => lines(s).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
-const failedExit = (r) => r?.exitCode !== 0; // exitCode ausente/nulo (morto por sinal, timeout) conta como falha
+const failedExit = (r) => r?.exitCode !== 0; // missing/null exitCode (killed by signal, timeout) counts as failure
 const empty = { sessionId: null, costUsd: null, tokens: null, turns: null, denied: false, quota: false, text: '' };
 
-// Claude Code: `-p` com saída JSON única. Não existe teto de turnos na CLI (só --max-budget-usd).
-// Permissão neutra -> `--allowedTools` (leitura, edição e `Bash(<comando>:*)` por comando) e `--disallowedTools`
-// (`Edit(<glob>)`/`Write(<glob>)` por caminho negado; negação prevalece). `--permission-prompts none` nega o que pediria aprovação.
+// Claude Code: `-p` with a single JSON output. There is no turn cap in the CLI (only --max-budget-usd).
+// Neutral permission -> `--allowedTools` (read, edit and `Bash(<command>:*)` per command) and `--disallowedTools`
+// (`Edit(<glob>)`/`Write(<glob>)` per denied path; denial wins). `--permission-prompts none` denies what would ask for approval.
 export const claudeAdapter = {
   name: 'claude',
   buildLaunch({ prompt, sessionId, limits = {}, permission = {} }) {
@@ -39,7 +39,7 @@ export const claudeAdapter = {
     if (sessionId) args.push('--resume', sessionId);
     return { command: 'claude', args, env: {}, input: prompt };
   },
-  // A lista de ferramentas não comprova restrição de todos os recursos do host.
+  // The tool list does not prove restriction of every host resource.
   unapplied: (permission = {}) => permission.readOnly ? ['readOnly'] : [],
   parse(result) {
     const o = jsonLines(result.stdout).reverse().find((x) => x.type === 'result') ?? null;
@@ -53,7 +53,7 @@ export const claudeAdapter = {
       costUsd: o?.total_cost_usd ?? null,
       tokens,
       turns: o?.num_turns ?? null,
-      // Negação estruturada: informa; o coordenador só bloqueia se não houve avanço real do checkpoint.
+      // Structured denial: informational; the coordinator only blocks if there was no real checkpoint progress.
       denied: (o?.permission_denials?.length ?? 0) > 0,
       quota: failure && QUOTA.test(`${o?.is_error ? text : ''} ${result.stderr ?? ''}`),
       text,
@@ -61,11 +61,11 @@ export const claudeAdapter = {
   },
 };
 
-// Codex: `codex exec --json` (JSONL). `resume` não aceita -s/-C: o diretório vem do spawn (cwd) e o
-// sandbox por `-c sandbox_mode` (opção marcada como obsoleta na ajuda, única disponível ali).
-// Não há teto de turnos nem de custo na CLI. Permissão neutra -> sandbox `workspace-write` (escreve só no diretório de
-// trabalho); a CLI não tem equivalente a `denyPaths`/`commands`, que ficam sem efeito aqui.
-// O shim `codex.cmd` do Windows é resolvido pelo executor (comum a qualquer shim npm), não aqui.
+// Codex: `codex exec --json` (JSONL). `resume` does not accept -s/-C: the directory comes from spawn (cwd) and
+// sandbox via `-c sandbox_mode` (marked obsolete in help, the only option available there).
+// There is no turn or cost cap in the CLI. Neutral permission -> `workspace-write` sandbox (writes only in the working
+// directory); the CLI has no equivalent of `denyPaths`/`commands`, which have no effect here.
+// The Windows `codex.cmd` shim is resolved by the executor (common to any npm shim), not here.
 export const codexAdapter = {
   name: 'codex',
   reviewIsolation: 'fresh-read-only',
@@ -76,7 +76,7 @@ export const codexAdapter = {
       : ['exec', '--json', '-s', sandbox, ...(cwd ? ['-C', cwd] : []), '-'];
     return { command: 'codex', args, env: {}, input: prompt };
   },
-  // Sem equivalente na CLI: `denyPaths` e `commands` não são aplicados (só o sandbox workspace-write).
+  // No CLI equivalent: `denyPaths` and `commands` are not applied (only the workspace-write sandbox).
   unapplied: (permission = {}) => ['denyPaths', 'commands'].filter((k) => (permission?.[k] ?? []).length > 0),
   parse(result) {
     const ev = jsonLines(result.stdout);
@@ -97,5 +97,5 @@ export const codexAdapter = {
   },
 };
 
-// Adaptadores embutidos no pacote, por nome (nomes reservados: um módulo do projeto não pode usá-los).
+// Built-in package adapters, by name (reserved names: a project module cannot use them).
 export const builtinAdapters = { [claudeAdapter.name]: claudeAdapter, [codexAdapter.name]: codexAdapter };

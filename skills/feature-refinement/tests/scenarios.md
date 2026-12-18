@@ -99,7 +99,7 @@ Compare against the immediately preceding skill revision with skills enabled in 
 ## Consolidation regression
 
 T60: use identifier ISSUE-UUID-without-digits; preserve its full key in criterion IDs and provider/project/item canonical identity. Compare the same local identifier in two repositories: canonical IDs differ.
-T61: explicit local criteria.key_pattern `^MHU-(?<key>\\d{4})$`, item MHU-0210: retain AC-0210-001; missing match blocks rather than inventing a numeric key.
+T61: explicit local criteria.key_pattern `^ITEM-(?<key>\\d{4})$`, item ITEM-0210: retain AC-0210-001; missing match blocks rather than inventing a numeric key.
 T62: refine existing criteria with changed/removed/new rules: preserve old IDs, record removal, append a new sequence; record semantic requirement revision separately from ID.
 T63: package absent, changed or required revision different: block the Harness activity, no remote normative fallback.
 T64: selected card already authorizes update_description under bounded configured scope; no extra approval of technical artifact. Authorization is not approval of the functional examples: wait for explicit approval of their content and revision. Material product gap still invokes the interviewer.

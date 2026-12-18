@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
 const [checkout, revision] = process.argv.slice(2);
-if (!checkout || !/^[a-f0-9]{40}$/.test(revision ?? '')) throw new Error('Informe checkout Harness e commit completo.');
+if (!checkout || !/^[a-f0-9]{40}$/.test(revision ?? '')) throw new Error('Provide a Harness checkout and a full commit.');
 const repository = resolve(checkout);
 const output = resolve(dirname(fileURLToPath(import.meta.url)), '../harness');
 const sourceFiles = {

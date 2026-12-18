@@ -1,24 +1,24 @@
-// Executor observável de processos próprios. Sem dependências, sem estado global.
-// Windows primeiro (PowerShell/CIM + taskkill); POSIX usa grupo de processos (detached + kill -pid) e `ps` (nunca executado aqui).
-// Não decide fluxo: apenas inicia, observa, encerra a árvore e relata. Quem registra no diário é o chamador.
+// Observable executor of own processes. No dependencies, no global state.
+// Windows first (PowerShell/CIM + taskkill); POSIX uses a process group (detached + kill -pid) and `ps` (never run here).
+// Does not decide flow: only starts, observes, kills the tree and reports. The caller records in the journal.
 //
-// Contrato de runProcess:
-//  - onSpawn({pid, startedAtMs, command, provisional:true}) roda SÍNCRONO logo após o spawn (início provisório = Date.now()
-//    antes do spawn; a comparação de identidade tolera ±START_TOLERANCE_MS). Se lançar, o processo é encerrado (spawn_error).
-//  - onIdentity({pid, startedAtMs}) vem depois, com o horário real de criação do SO; não é chamado se não for obtido.
-//  - Enquanto o processo roda, a árvore é observada em consultas encadeadas (sem sobreposição; espera ≈ duração da consulta).
-//    Todo descendente já visto é acumulado como {pid, startedAtMs}; onTree(lista completa acumulada) é chamado ao crescer.
-//    O resultado traz tree = acumulado e leftovers = quem do acumulado ainda vivia (pid+início) após o término e foi encerrado
-//    ao final (leftovers só lista o que NÃO conseguiu ser encerrado).
-// Limite residual (não eliminável sem hook do SO): descendente que nasce e morre entre duas consultas nunca é visto; e um neto
-// criado depois da última consulta cujo intermediário morreu antes da próxima consulta fica sem pai rastreável e escapa
-// (nem tree nem leftovers o mostram). Pai morto nunca é seguido por ppid obsoleto (risco de pid reutilizado).
+// runProcess contract:
+//  - onSpawn({pid, startedAtMs, command, provisional:true}) runs SYNCHRONOUSLY right after spawn (provisional start = Date.now()
+//    before spawn; identity comparison allows ±START_TOLERANCE_MS). If it throws, the process is killed (spawn_error).
+//  - onIdentity({pid, startedAtMs}) comes later, with the real OS creation time; it is not called if that cannot be obtained.
+//  - While the process runs, the tree is observed in chained queries (no overlap; wait ≈ query duration).
+//    Every descendant already seen is accumulated as {pid, startedAtMs}; onTree(full accumulated list) is called as it grows.
+//    The result has tree = accumulated and leftovers = who of the accumulated still lived (pid+start) after exit and was killed
+//    at the end (leftovers only lists what could NOT be killed).
+// Residual limit (not removable without an OS hook): a descendant that is born and dies between two queries is never seen; and a grandchild
+// created after the last query whose intermediate died before the next query has no traceable parent and escapes
+// (neither tree nor leftovers show it). A dead parent is never followed via a stale ppid (reused-pid risk).
 import { spawn, execFile } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname, resolve as resolvePath, extname, isAbsolute, basename } from 'node:path';
 
 const WIN = process.platform === 'win32';
-// Tolerância na comparação do horário de início: o CIM dá ms; `ps lstart` dá segundos.
+// Tolerance when comparing start time: CIM gives ms; `ps lstart` gives seconds.
 export const START_TOLERANCE_MS = 2000;
 const DEFAULT_MAX_BYTES = 1024 * 1024;
 
@@ -33,7 +33,7 @@ function capture(file, args, timeout = 20000) {
 
 const sameStart = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= START_TOLERANCE_MS;
 
-// Mapa pid -> {pid, ppid, startMs} de todos os processos do sistema.
+// Map pid -> {pid, ppid, startMs} of every process on the system.
 async function snapshot() {
   const map = new Map();
   if (WIN) {
@@ -54,7 +54,7 @@ async function snapshot() {
   return map;
 }
 
-// Descendentes (recursivo por ParentProcessId). Um filho só conta se nasceu depois do pai (evita pid reutilizado).
+// Descendants (recursive by ParentProcessId). A child counts only if it was born after the parent (avoids reused pids).
 function descendants(snap, rootPid, rootStartMs) {
   const out = [];
   const seen = new Set([rootPid]);
@@ -76,8 +76,8 @@ const keyOf = (pid, startMs) => `${pid}:${startMs}`;
 const ident = (p) => ({ pid: p.pid, startedAtMs: p.startMs });
 const rootsOf = (target) => (Array.isArray(target) ? target : [target]).filter((r) => r && Number.isFinite(r.pid));
 
-// Novos descendentes (ainda não conhecidos) da raiz e de cada processo conhecido que continua vivo com a mesma identidade.
-// Só expande a partir de processos conhecidos vivos: pai morto com pid possivelmente reutilizado não é seguido.
+// New descendants (not yet known) of the root and of each known process that is still alive with the same identity.
+// Expands only from live known processes: a dead parent with a possibly reused pid is not followed.
 function discover(snap, rootPid, rootStartMs, known) {
   const found = new Map();
   const expand = (pid, startMs) => {
@@ -95,12 +95,12 @@ export async function getProcessInfo(pid) {
   return (await snapshot()).get(pid) ?? null;
 }
 
-// Pids descendentes de `pid` (sem incluir o próprio). `startedAtMs` opcional reforça a guarda contra reutilização.
+// Descendant pids of `pid` (not including itself). Optional `startedAtMs` reinforces the reuse guard.
 export async function listTree(pid, { startedAtMs } = {}) {
   return descendants(await snapshot(), pid, startedAtMs).map((p) => p.pid);
 }
 
-// Vivo somente se o pid existe E o horário de criação confere (pid reutilizado NÃO é o mesmo processo).
+// Alive only if the pid exists AND the creation time matches (a reused pid is NOT the same process).
 export async function isAlive(pid, startedAtMs) {
   const info = await getProcessInfo(pid);
   return !!info && sameStart(info.startMs, startedAtMs);
@@ -108,18 +108,18 @@ export async function isAlive(pid, startedAtMs) {
 
 function killOne(pid, tree) {
   if (WIN) return capture('taskkill', ['/PID', String(pid), ...(tree ? ['/T'] : []), '/F'], 15000);
-  try { if (tree) process.kill(-pid, 'SIGKILL'); } catch { /* sem grupo */ }
-  try { process.kill(pid, 'SIGKILL'); } catch { /* já morto */ }
+  try { if (tree) process.kill(-pid, 'SIGKILL'); } catch { /* no group */ }
+  try { process.kill(pid, 'SIGKILL'); } catch { /* already dead */ }
   return Promise.resolve();
 }
 
-// Atalho para processo próprio já observado: confere novamente PID e criação no
-// Windows antes de pedir ao SO que encerre a árvore. Não substitui killTree:
-// o rastreio e a limpeza dos descendentes conhecidos continuam em paralelo.
+// Shortcut for an already observed own process: re-checks PID and creation on
+// Windows before asking the OS to kill the tree. Does not replace killTree:
+// tracking and cleanup of known descendants continue in parallel.
 export async function stopObservedRoot(pid, startedAtMs) {
   if (!WIN || !Number.isInteger(pid) || pid <= 0 || !Number.isFinite(startedAtMs)) return [];
-  // Toolhelp é local e não depende da enumeração CIM. Faz o retrato antes de
-  // encerrar: processos que surgiram desde a última observação não se perdem.
+  // Toolhelp is local and does not depend on CIM enumeration. Snapshot before
+  // kill: processes that appeared since the last observation are not lost.
   const script = `
 $ErrorActionPreference='Stop'
 Add-Type -TypeDefinition @'
@@ -160,8 +160,8 @@ if ($root -and [Math]::Abs(([DateTimeOffset]$root.StartTime).ToUnixTimeMilliseco
   return descendants(snap, pid, startedAtMs).map(ident);
 }
 
-// Encerra a árvore de um processo `{pid, startedAtMs}` ou de uma lista deles (ex.: `tree` de runProcess).
-// Cada item só é encerrado se pid E início conferem; pid reutilizado é recusado. Nunca mata por porta nem por nome.
+// Kill the tree of a process `{pid, startedAtMs}` or of a list of them (e.g. `tree` from runProcess).
+// Each item is killed only if pid AND start match; a reused pid is refused. Never kills by port or by name.
 // Devolve {refused?, observed, killed, leftovers (pids), procs, leftoverProcs ({pid,startedAtMs})}.
 export async function killTree(target) {
   const roots = rootsOf(target);
@@ -201,9 +201,9 @@ export async function killTree(target) {
   };
 }
 
-// Recuperação após queda do coordenador: só informa; quem decide esperar ou encerrar é o coordenador (killTree).
-// Aceita `{pid, startedAtMs}` (devolve {alive, reason|tree}) ou lista (devolve {alive, tree, entries}); em lista,
-// alive = algum item vivo com identidade conferida, e tree = pids dos itens vivos e seus descendentes.
+// Recovery after a coordinator crash: informational only; the coordinator decides to wait or kill (killTree).
+// Accepts `{pid, startedAtMs}` (returns {alive, reason|tree}) or a list (returns {alive, tree, entries}); in a list,
+// alive = some live item with matching identity, and tree = pids of live items and their descendants.
 export async function reapOrphan(target) {
   const snap = await snapshot();
   const check = ({ pid, startedAtMs }) => {
@@ -228,7 +228,7 @@ function makeSink(max, stream, onOutput) {
   let truncated = false;
   return {
     push(buf) {
-      try { onOutput?.({ stream, chunk: buf.toString('utf8') }); } catch { /* observador não interfere */ }
+      try { onOutput?.({ stream, chunk: buf.toString('utf8') }); } catch { /* observer must not interfere */ }
       if (size < max) {
         const take = buf.subarray(0, max - size);
         chunks.push(take);
@@ -238,22 +238,22 @@ function makeSink(max, stream, onOutput) {
     },
     text() {
       const s = Buffer.concat(chunks).toString('utf8');
-      return truncated ? `${s}\n[... saída truncada em ${max} bytes ...]` : s;
+      return truncated ? `${s}\n[... output truncated at ${max} bytes ...]` : s;
     },
   };
 }
 
-// Resolve `command` como o Windows faria (PATH + PATHEXT), SEM shell. Só há resolução no Windows; em POSIX devolve o comando
-// como veio (o spawn resolve pela PATH). Comando com separador de caminho não é pesquisado na PATH.
-// Devolve {path, ext, kind}: kind 'exe' (.exe/.com: executável direto), 'shim' (.cmd/.bat: exige shell, que NUNCA é usado
-// aqui; traz `script`, o .js que o shim invoca com node, ou null se não for reconhecível) ou 'other'; ou null se não achar.
-// `platform` é injetável para teste.
-// Shim .cmd/.bat gerado por npm/pnpm/corepack/cmd-shim (npm, npx, pnpm...): a única linha que importa é a última
-// que repassa `%*`, no formato `<node> "<dir do shim>\<script>.js" %*`. O script pode vir literal ou por variável definida
-// em `SET "VAR=%~dp0\...js"` (npm/npx). Só esse padrão é reconhecido: o .js é lido do PRÓPRIO arquivo do shim (que já está na
-// PATH) e relativo ao diretório dele; nada é interpretado por shell, os argumentos nunca passam por cmd.exe. Qualquer outra
-// lógica (.cmd arbitrário) devolve null e continua recusada. Limite: o desvio opcional do npm para o npm do prefixo do
-// usuário (`npm-prefix.js`) não é reproduzido; vale o npm ao lado do shim.
+// Resolve `command` as Windows would (PATH + PATHEXT), WITHOUT a shell. Resolution is Windows-only; on POSIX it returns the command
+// as given (spawn resolves via PATH). A command with a path separator is not searched on PATH.
+// Returns {path, ext, kind}: kind 'exe' (.exe/.com: direct executable), 'shim' (.cmd/.bat: needs a shell, which is NEVER used
+// here; brings `script`, the .js the shim invokes with node, or null if unrecognizable) or 'other'; or null if not found.
+// `platform` is injectable for tests.
+// npm/pnpm/corepack/cmd-shim generated .cmd/.bat (npm, npx, pnpm...): the only line that matters is the last
+// that forwards `%*`, in the form `<node> "<shim dir>\<script>.js" %*`. The script may be a literal or a variable defined
+// in `SET "VAR=%~dp0\...js"` (npm/npx). Only that pattern is recognized: the .js is read from the shim file itself (already on
+// PATH) and relative to its directory; nothing is interpreted by a shell, arguments never pass through cmd.exe. Any other
+// logic (arbitrary .cmd) returns null and stays refused. Limit: npm's optional divert to the user-prefix npm
+// (`npm-prefix.js`) is not reproduced; the npm next to the shim is used.
 const DP0 = String.raw`(?:%~dp0|%dp0%)[\\/]*`;
 const SCRIPT_PATH = String.raw`([^"%&|<>^*?]+\.(?:c|m)?js)`;
 const NODE_LAUNCHER = /^(?:(?:%~dp0|%dp0%)[\\/]*)?node(?:\.exe)?$|^%(?:NODE_EXE|_prog)%$/i;
@@ -272,7 +272,7 @@ export function nodeShimScript(shimPath, { read = (p) => readFileSync(p, 'utf8')
   }
   const rel = target && new RegExp(`^${DP0}${SCRIPT_PATH}$`).exec(target)?.[1];
   if (!rel) return null;
-  const script = resolvePath(dirname(shimPath), rel.replace(/\\/g, '/')); // portátil: `\` não é separador em POSIX
+  const script = resolvePath(dirname(shimPath), rel.replace(/\\/g, '/')); // portable: `\` is not a separator on POSIX
   return existsSync(script) ? script : null;
 }
 
@@ -294,13 +294,13 @@ export function resolveCommand(command, { env = process.env, platform = process.
     const base = hasDir ? command : join(dir, command);
     if (hasExt && isFile(base)) return hit(base);
     for (const e of exts) if (isFile(base + e)) return hit(base + e);
-    if (hasDir && isFile(base)) return hit(base); // caminho explícito sem extensão conhecida: segue como veio
+    if (hasDir && isFile(base)) return hit(base); // explicit path without a known extension: keep as given
   }
   return null;
 }
 
-// Executa um processo próprio e devolve um resultado observável. Sem shell implícito (shell:false).
-// `env` é mesclado sobre process.env. Contrato dos ganchos: ver comentário de topo.
+// Run an own process and return an observable result. No implicit shell (shell:false).
+// `env` is merged onto process.env. Hook contract: see the file header.
 export async function runProcess({
   command, args = [], cwd, env, timeoutMs, input, signal, onSpawn, onIdentity, onTree, onOutput, maxOutputBytes = DEFAULT_MAX_BYTES,
 } = {}) {
@@ -315,18 +315,18 @@ export async function runProcess({
       fullEnv[key] = value;
     }
   }
-  // Windows: .cmd/.bat só rodam via shell, e shell é proibido aqui. Shim no padrão `node <script>.js %*` (npm, pnpm...)
-  // roda como `node <script> ...args` (sem shell, args intactos); qualquer outro vira erro de AMBIENTE, nenhum processo criado.
+  // Windows: .cmd/.bat only run via a shell, and a shell is forbidden here. A shim matching `node <script>.js %*` (npm, pnpm...)
+  // runs as `node <script> ...args` (no shell, args intact); any other becomes an ENVIRONMENT error, no process created.
   if (WIN) {
     const found = resolveCommand(command, { env: fullEnv });
     if (found?.kind === 'shim') {
       if (!found.script) {
         return { ...base, status: 'spawn_error', error: 'shim_cmd_sem_shell', shimPath: found.path, command: basename(command),
-          detail: `"${command}" resolve para o shim ${found.path}, que não segue o padrão "node <script>.js %*"; use o executável real em vez do .cmd`, startedAtMs: tBefore, endedAtMs: Date.now() };
+          detail: `"${command}" resolves to shim ${found.path}, which does not follow the "node <script>.js %*" pattern; use the real executable instead of the .cmd`, startedAtMs: tBefore, endedAtMs: Date.now() };
       }
       args = [found.script, ...args];
       command = process.execPath;
-    } else if (found && !isAbsolute(command)) command = found.path; // .exe/.com achado na PATH: executa direto
+    } else if (found && !isAbsolute(command)) command = found.path; // .exe/.com found on PATH: run directly
   }
   const child = spawn(command, args, {
     cwd,
@@ -343,7 +343,7 @@ export async function runProcess({
   const closed = new Promise((resolve) => child.once('close', resolve));
   if (child.pid === undefined) {
     const r = await exited;
-    return { ...base, status: 'spawn_error', error: r.error?.message ?? 'falha ao iniciar', errorCode: r.error?.code ?? null, startedAtMs: tBefore, endedAtMs: Date.now() };
+    return { ...base, status: 'spawn_error', error: r.error?.message ?? 'failed to start', errorCode: r.error?.code ?? null, startedAtMs: tBefore, endedAtMs: Date.now() };
   }
 
   const pid = child.pid;
@@ -361,12 +361,12 @@ export async function runProcess({
   let hookError = null;
   let killing = null;
   let quickStop = null;
-  const known = new Map(); // acumulado de descendentes vistos: chave pid:início -> {pid, startedAtMs}
+  const known = new Map(); // accumulated seen descendants: key pid:start -> {pid, startedAtMs}
   const treeList = () => [...known.values()];
   const kill = () => {
     if (!killing) {
-      // O processo e os descendentes já observados permanecem registrados no
-      // acumulado mesmo que taskkill termine antes da próxima consulta CIM.
+      // The process and already observed descendants stay recorded in the
+      // accumulator even if taskkill finishes before the next CIM query.
       if (WIN && identified && child.exitCode === null && child.signalCode === null)
         quickStop = stopObservedRoot(pid, startedAtMs);
       killing = killTree([{ pid, startedAtMs }, ...treeList()]);
@@ -380,20 +380,20 @@ export async function runProcess({
       const k = keyOf(p.pid, p.startedAtMs);
       if (!known.has(k)) { known.set(k, { pid: p.pid, startedAtMs: p.startedAtMs }); grew = true; }
     }
-    if (grew) { try { onTree?.(treeList()); } catch { /* observador não interfere */ } }
+    if (grew) { try { onTree?.(treeList()); } catch { /* observer must not interfere */ } }
   };
   const absorb = (snap) => {
     const root = snap.get(pid);
     if (root && !identified && root.startMs >= tBefore - START_TOLERANCE_MS) {
       identified = true;
       startedAtMs = root.startMs;
-      try { onIdentity?.({ pid, startedAtMs }); } catch { /* identidade é melhor esforço */ }
+      try { onIdentity?.({ pid, startedAtMs }); } catch { /* identity is best-effort */ }
     }
     add(discover(snap, pid, startedAtMs, known).map(ident));
   };
   let identified = false;
 
-  // onSpawn síncrono, antes de qualquer espera: não há janela em que o processo exista sem ser conhecido do chamador.
+  // Synchronous onSpawn, before any wait: there is no window where the process exists unknown to the caller.
   const failHook = (e) => { hookError = e; reason ??= 'spawn_error'; kill(); };
   let hookPending = Promise.resolve();
   if (onSpawn) {
@@ -403,7 +403,7 @@ export async function runProcess({
     } catch (e) { failHook(e); }
   }
 
-  // Observação periódica da árvore: consultas encadeadas, sem sobreposição; pausa ≈ duração da consulta anterior.
+  // Periodic tree observation: chained queries, no overlap; pause ≈ duration of the previous query.
   let done = false;
   let wake;
   const woken = new Promise((r) => { wake = r; });
@@ -434,7 +434,7 @@ export async function runProcess({
   const stopped = killing ? await killing : null;
   if (stopped) add(stopped.procs);
 
-  // Fim: última observação, depois encerra tudo que o acumulado ainda mostra vivo com identidade conferida.
+  // End: last observation, then kill everything the accumulator still shows alive with a matching identity.
   const snap = await snapshot();
   absorb(snap);
   const alive = treeList().filter((e) => sameStart(snap.get(e.pid)?.startMs, e.startedAtMs));

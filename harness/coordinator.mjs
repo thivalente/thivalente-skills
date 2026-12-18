@@ -1,16 +1,16 @@
-// Coordenador local, serial, sem daemon. APLICA a decisão do runtime (decide) e não decide fluxo:
-// reserva a unidade, registra a operação antes do efeito, aciona o adaptador, observa, reconcilia e
-// reconsulta decide(). Fase/etapa só existem no checkpoint (vistos via decide); o diário guarda
-// operações, tentativas, processos, reservas e orçamento. Tempo e ids são injetáveis.
+// Local serial coordinator, no daemon. APPLIES the runtime decision (decide) and does not decide flow:
+// reserves the unit, records the operation before the effect, invokes the adapter, observes, reconciles and
+// re-queries decide(). Phase/stage exist only on the checkpoint (seen via decide); the journal stores
+// operations, attempts, processes, reservations and budget. Time and ids are injectable.
 //
-// Contrato de decide({ effects }): effects:false (padrão) = descoberta SOMENTE LEITURA; effects:true = mesma entrada
-// com persistência de pedido de fechamento e sincronização do board. Os efeitos de decide({ effects: true }) só
-// ocorrem com autorização controlada + reserva confirmada + recuperação concluída (owner() conferido antes de cada
-// chamada). Sem autorização/com suspensão, nenhum decide é chamado; órfão vivo/incerto => held sem efeitos.
+// Contract of decide({ effects }): effects:false (default) = READ-ONLY discovery; effects:true = the same entry
+// with persistence of a close request and board sync. Effects of decide({ effects: true }) only
+// happen with controlled authorization + confirmed reservation + completed recovery (owner() checked before each
+// call). Without authorization/with a suspension, decide is never called; live/uncertain orphan => held with no effects.
 //
-// Limites reais da ferramenta (não prometidos aqui): o teto de custo só vale se o adaptador o traduz para a sua CLI
-// (limits.maxBudgetUsd, repassado quando limits.maxCostUsd é informado); não há teto de turnos nem de tokens. Turnos, tokens e custo são apenas OBSERVADOS (parse) e acumulados no diário; o teto
-// efetivo por lançamento é o tempo (perLaunch.timeoutMs) e o cumulativo é lançamentos/tempo/custo informado.
+// Real tool limits (not promised here): the cost cap only applies if the adapter translates it to its CLI
+// (limits.maxBudgetUsd, forwarded when limits.maxCostUsd is given); there is no turn or token cap. Turns, tokens and cost are only OBSERVED (parse) and accumulated in the journal; the effective
+// per-launch cap is time (perLaunch.timeoutMs) and the cumulative cap is launches/time/reported cost.
 import { createHash } from 'node:crypto';
 import { revisionOfState } from './close.mjs';
 
@@ -18,13 +18,13 @@ export const DEFAULT_LIMITS = { maxLaunches: 10, maxMs: 2 * 60 * 60 * 1000, maxA
   perLaunch: { timeoutMs: 30 * 60 * 1000 } };
 const PROCESS_STARTED_AT = Date.now() - Math.round(process.uptime() * 1000);
 
-// Revisão do coordenador = hash do checkpoint serializado (`revisionOfState`). A de close.mjs é o hash do arquivo remoto
-// bruto; coincidem quando o arquivo foi gravado por `serializeCheckpoint`. Arquivo editado à mão diverge e é tratado
-// como revisão alterada. Sem estado, 'sem-checkpoint'.
+// Coordinator revision = hash of the serialized checkpoint (`revisionOfState`). close.mjs uses the hash of the raw remote
+// file; they match when the file was written by `serializeCheckpoint`. A hand-edited file diverges and is treated
+// as a changed revision. With no state, 'sem-checkpoint'.
 const defaultRevisionOf = (entry) => (entry?.state ? revisionOfState(entry.state) : 'sem-checkpoint');
 
-// Traduz o resultado REAL de executeDevelop/runDevelopChain ({outcome, session:{entry, route}, wait_for}) para o formato
-// que o coordenador consome. Concluído = outcome 'stopped' com route.activity 'done'; 'interrupted' vira 'stopped'.
+// Translates the REAL result of executeDevelop/runDevelopChain ({outcome, session:{entry, route}, wait_for}) into the format
+// the coordinator consumes. Done = outcome 'stopped' with route.activity 'done'; 'interrupted' becomes 'stopped'.
 export function normalizeDecision(real, { unit, revisionOf = defaultRevisionOf } = {}) {
   const session = real?.session ?? {};
   const entry = session.entry ?? {};
@@ -45,22 +45,22 @@ export function normalizeDecision(real, { unit, revisionOf = defaultRevisionOf }
 }
 
 const revisionOf = (d) => String(d.entry.revision);
-// Etapas concluídas + etapa atual + fase: o que mede avanço (a revisão sozinha pode mudar por edição humana).
+// Completed stages + current stage + phase: what measures progress (revision alone can change from a human edit).
 const stageOf = (d) => JSON.stringify([d?.entry?.completed ?? [], d?.entry?.next ?? null, d?.entry?.phase ?? null]);
 export const progressKey = (d) => createHash('sha256').update(`${stageOf(d)}|${revisionOf(d)}`).digest('hex');
 const advanced = (before, now) => now.outcome === 'done' || stageOf(now) !== before;
 
-// Sessão nova recebe só owner, escopo, referências e pendência.
+// A new session receives only owner, scope, references and pending work.
 export function buildPrompt(unit, d) {
   const e = d.entry ?? {};
-  return [`Owner: ${d.route?.invoke ?? 'indefinido'}`, `Escopo: unidade ${unit}`,
-    `Referências: checkpoint revisão ${revisionOf(d)}; fase ${e.phase ?? 'n/d'}`,
-    `Pendência: atividade ${d.route?.activity ?? 'n/d'}`].join('\n');
+  return [`Owner: ${d.route?.invoke ?? 'undefined'}`, `Scope: unit ${unit}`,
+    `References: checkpoint revision ${revisionOf(d)}; phase ${e.phase ?? 'n/a'}`,
+    `Pending: activity ${d.route?.activity ?? 'n/a'}`].join('\n');
 }
 
-// Recuperação após queda: operação pendente/incerta só é resolvida depois de observar TODOS os processos
-// registrados e o checkpoint ATUAL. Nunca decide pelo snapshot como autoridade: sem `detail.stage` registrado,
-// trata como NÃO avançou e deixa a operação incerta (falha segura; nunca 'confirmed').
+// Recovery after a crash: a pending/uncertain operation is resolved only after observing ALL recorded
+// processes and the CURRENT checkpoint. Never treats the snapshot as authority: without a recorded `detail.stage`,
+// treat as NOT advanced and leave the operation uncertain (fail-safe; never 'confirmed').
 async function recover({ journal, executor, unit, d, onOrphan }) {
   for (const op of journal.pendingOps(unit)) {
     const alive = [];
@@ -74,14 +74,14 @@ async function recover({ journal, executor, unit, d, onOrphan }) {
     }
     const known = typeof op.detail?.stage === 'string';
     const moved = known && advanced(op.detail.stage, d);
-    if (op.status === 'pending') journal.uncertain(op.id, 'recuperação: coordenador anterior não concluiu a operação');
+    if (op.status === 'pending') journal.uncertain(op.id, 'recovery: previous coordinator did not finish the operation');
     const evidence = { stageBefore: known ? op.detail.stage : null, stageNow: stageOf(d), revisionBefore: op.revision, revisionNow: revisionOf(d), progressKey: progressKey(d) };
     if (moved) {
       journal.resolve(op.id, 'confirmed', evidence);
       journal.recordProgress(unit, op.activity, op.revision, progressKey(d));
     } else if (known && op.status === 'pending') {
-      journal.resolve(op.id, 'failed', evidence); // processos mortos e checkpoint sem o efeito: seguro repetir
-    } else return { held: 'resultado_incerto', op: op.id }; // incerta: reconciliação humana/externa
+      journal.resolve(op.id, 'failed', evidence); // dead processes and checkpoint without the effect: safe to retry
+    } else return { held: 'resultado_incerto', op: op.id }; // uncertain: human/external reconciliation
   }
   return null;
 }
@@ -102,7 +102,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
   const info = await executor.getProcessInfo?.(process.pid);
   const who = { pid: process.pid, startedAtMs: info?.startMs ?? info?.startedAtMs ?? PROCESS_STARTED_AT };
   let r = journal.reserve({ unit, worktree, execution, owner: who });
-  // Reserva só é tomada se o dono NÃO estiver vivo por identidade (pid + início), nunca por idade.
+  // The reservation is taken only if the owner is NOT alive by identity (pid + start), never by age.
   const mayTake = takeover ?? (async (h) => !!h?.owner && typeof executor.isAlive === 'function' && !(await executor.isAlive(h.owner.pid, h.owner.startedAtMs)));
   if (!r.ok && await mayTake(r.holder)) { journal.release(unit, r.holder.execution); r = journal.reserve({ unit, worktree, execution, owner: who }); }
   if (!r.ok) return out('held', { reason: 'reservada', holder: r.holder });
@@ -115,7 +115,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
   let feedbackOpId = null;
   let feedbackRevision = null;
   try {
-    // Descoberta SOMENTE LEITURA: alimenta a recuperação; órfão vivo/operação incerta => held sem nenhum efeito.
+    // READ-ONLY discovery: feeds recovery; live orphan/uncertain operation => held with no effect.
     const discovered = await decide({ effects: false });
     if (!owner()) return lost();
     const orphan = await recover({ journal, executor, unit, d: discovered, onOrphan });
@@ -128,7 +128,7 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       if (sessionId && sessionId !== pendingReview.implementationSessionId) return out('blocked', { reason: 'review_recovery_session_mismatch' });
       sid = pendingReview.implementationSessionId; reviewFeedback = pendingReview.text; feedbackOpId = pendingReview.opId; feedbackRevision = pendingReview.revision;
     }
-    // Autorização + reserva + recuperação concluídas: a partir daqui decide({ effects: true }) pode ter efeitos.
+    // Authorization + reservation + recovery complete: from here decide({ effects: true }) may have effects.
     let d = await decide({ effects: true });
     if (!owner()) return lost();
 
@@ -148,26 +148,26 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       const b = journal.budget(unit);
       const maxLaunches = limits.maxLaunches + b.allowance.launches;
       const maxMs = limits.maxMs + b.allowance.ms;
-      if (b.launches >= maxLaunches) return suspend('budget', `orçamento de lançamentos esgotado (${b.launches}/${maxLaunches})`);
-      if (b.ms >= maxMs) return suspend('budget', `orçamento de tempo esgotado (${b.ms}/${maxMs} ms)`);
-      if (limits.maxCostUsd > 0 && (b.costUsd ?? 0) >= limits.maxCostUsd) return suspend('budget', `orçamento de custo esgotado (${b.costUsd}/${limits.maxCostUsd} USD)`);
-      // Revisão da decisão corrente na reserva (idempotente: mesma execution e owner); recusa = reserva perdida.
+      if (b.launches >= maxLaunches) return suspend('budget', `launch budget exhausted (${b.launches}/${maxLaunches})`);
+      if (b.ms >= maxMs) return suspend('budget', `time budget exhausted (${b.ms}/${maxMs} ms)`);
+      if (limits.maxCostUsd > 0 && (b.costUsd ?? 0) >= limits.maxCostUsd) return suspend('budget', `cost budget exhausted (${b.costUsd}/${limits.maxCostUsd} USD)`);
+      // Current-decision revision on the reservation (idempotent: same execution and owner); refusal = reservation lost.
       if (!journal.reserve({ unit, worktree, revision: rev, execution, owner: who }).ok) return lost();
       const count = journal.attempts(unit, activity, rev) + 1;
-      if (count > limits.maxAttemptsNoProgress) return suspend('no-progress', `sem progresso em ${activity} na revisão ${rev} após ${count - 1} tentativas`);
+      if (count > limits.maxAttemptsNoProgress) return suspend('no-progress', `no progress in ${activity} on revision ${rev} after ${count - 1} attempts`);
 
-      // Teto efetivo do lançamento: o menor entre o por-lançamento e o que resta do orçamento de tempo.
+      // Effective launch cap: the smaller of the per-launch cap and remaining time budget.
       const timeoutMs = Math.min(limits.perLaunch.timeoutMs ?? Infinity, maxMs - b.ms);
       const maxBudgetUsd = limits.maxCostUsd > 0 ? limits.maxCostUsd - (b.costUsd ?? 0) : limits.perLaunch.maxBudgetUsd;
       const t0 = now();
-      // Lançamento validado ANTES do begin: adaptador do projeto que lança ou devolve forma inválida não cobra nem abre operação.
+      // Launch validated BEFORE begin: a project adapter that throws or returns an invalid shape neither charges nor opens an operation.
       let launch;
-      try { const prompt = review ? [`Revisão independente somente leitura da unidade ${unit}.`, `Escopo: ${review.scope}`, `Referências: ${review.references.join('; ')}`, `Foco: ${review.focus ?? 'revisão material do escopo'}`, 'Não corrija; relate apenas achados materiais com evidências.'].join('\n') : [buildPrompt(unit, d), ...(reviewFeedback ? [`Resultado da revisão independente (revisão ${rev}):\n${reviewFeedback}`] : [])].join('\n\n'); launch = adapter.buildLaunch({ prompt, cwd, sessionId: review ? null : sid, limits: { ...limits.perLaunch, ...(maxBudgetUsd > 0 ? { maxBudgetUsd } : {}) }, permission: review ? { ...permission, readOnly: true } : permission }); } catch (e) {
+      try { const prompt = review ? [`Independent read-only review of unit ${unit}.`, `Scope: ${review.scope}`, `References: ${review.references.join('; ')}`, `Focus: ${review.focus ?? 'material review of the scope'}`, 'Do not fix; report only material findings with evidence.'].join('\n') : [buildPrompt(unit, d), ...(reviewFeedback ? [`Independent review result (revision ${rev}):\n${reviewFeedback}`] : [])].join('\n\n'); launch = adapter.buildLaunch({ prompt, cwd, sessionId: review ? null : sid, limits: { ...limits.perLaunch, ...(maxBudgetUsd > 0 ? { maxBudgetUsd } : {}) }, permission: review ? { ...permission, readOnly: true } : permission }); } catch (e) {
         return out('blocked', { reason: 'adapter_invalid', error: String(e?.message ?? e) });
       }
-      if (!validLaunch(launch)) return out('blocked', { reason: 'adapter_invalid', error: 'buildLaunch deve devolver {command: string não vazia, args: string[]}' });
+      if (!validLaunch(launch)) return out('blocked', { reason: 'adapter_invalid', error: 'buildLaunch must return {command: non-empty string, args: string[]}' });
       const resumedReview = !review && reviewFeedback ? feedbackOpId : null;
-      // Cobrança do lançamento e da tentativa na MESMA transação do begin: não há lançamento sem cobrança.
+      // Launch charge and attempt in the SAME begin transaction: there is no launch without a charge.
       const opId = journal.begin({ execution, unit, revision: rev, activity, kind: 'launch', consume: { launches: 1 }, attempt: true,
         detail: { stage: before, progressKey: progressKey(d), adapter: adapter.name ?? null, startedAt: t0, ...(resumedReview ? { resumedReview } : {}),
           authorization: { opId: authorization.opId, by: authorization.by, checkpointRevision: authorization.checkpointRevision } } });
@@ -180,35 +180,35 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
         for (const t of res.tree ?? []) journal.recordProcess(opId, { pid: t.pid, startedAtMs: t.startedAtMs });
         p = adapter.parse(res);
       } catch (e) {
-        if (journal.op(opId).status === 'pending') journal.uncertain(opId, `exceção no lançamento: ${e?.message ?? e}`); // efeito desconhecido
+        if (journal.op(opId).status === 'pending') journal.uncertain(opId, `exception during launch: ${e?.message ?? e}`); // unknown effect
         throw e;
       } finally {
-        // Tempo, turnos, tokens e custo observados são cobrados mesmo em falha (por startedAt da operação).
+        // Observed time, turns, tokens and cost are charged even on failure (from the operation startedAt).
         journal.consume(unit, { ms: Math.max(0, (res?.endedAtMs ?? now()) - (res?.startedAtMs ?? t0)), turns: p.turns ?? 0, tokens: p.tokens ?? null, costUsd: p.costUsd ?? null });
       }
       if (!review) { sid = p.sessionId ?? sid; if (resumedReview) { reviewFeedback = null; feedbackOpId = null; feedbackRevision = null; } }
-      if (!owner()) return lost(); // operação fica pendente para o dono atual reconciliar
+      if (!owner()) return lost(); // operation stays pending for the current owner to reconcile
 
-      if (res.status === 'cancelled' || signal?.aborted) { journal.fail(opId, 'cancelado pelo usuário'); return out('cancelled'); }
-      // Ferramenta ausente/shim: erro de AMBIENTE (nenhum processo foi criado). Não é tentativa sem progresso: devolve a cobrança.
+      if (res.status === 'cancelled' || signal?.aborted) { journal.fail(opId, 'cancelled by the user'); return out('cancelled'); }
+      // Missing tool/shim: ENVIRONMENT error (no process was created). Not a no-progress attempt: refund the charge.
       if (res.status === 'spawn_error' && res.pid == null) {
-        journal.fail(opId, `ambiente: ${res.error ?? 'ferramenta indisponível'}`, { retryable: false });
+        journal.fail(opId, `environment: ${res.error ?? 'tool unavailable'}`, { retryable: false });
         journal.refund(opId);
         return out('error', { reason: 'ferramenta_indisponivel', op: opId, error: res.error ?? null, detail: res.detail ?? null, path: res.shimPath ?? null });
       }
       if (res.leftovers?.length || (res.status === 'spawn_error' && res.pid != null)) {
-        journal.uncertain(opId, `resultado incerto: ${res.error ?? 'processos remanescentes'}`);
+        journal.uncertain(opId, `uncertain result: ${res.error ?? 'leftover processes'}`);
         return out('error', { reason: 'resultado_incerto', op: opId });
       }
 
-      if (!owner()) return lost(); // posse conferida antes de qualquer decide com efeitos
+      if (!owner()) return lost(); // possession checked before any decide with effects
       if (review) {
         const fresh = await decide({ effects: false });
         if (!owner()) return lost();
-        if (p.denied) { journal.fail(opId, 'permissão negada'); return { ...suspend('permission', 'permissão negada pela ferramenta'), status: 'blocked', stop: 3, implementationSessionId: sid }; }
-        if (p.quota) { journal.fail(opId, 'quota/rate-limit', { retryable: true }); return suspend('quota', 'quota ou rate-limit da ferramenta', { backoffMs: limits.quotaBackoffMs, until: now() + limits.quotaBackoffMs, implementationSessionId: sid }, now() + limits.quotaBackoffMs); }
+        if (p.denied) { journal.fail(opId, 'permission denied'); return { ...suspend('permission', 'permission denied by the tool'), status: 'blocked', stop: 3, implementationSessionId: sid }; }
+        if (p.quota) { journal.fail(opId, 'quota/rate-limit', { retryable: true }); return suspend('quota', 'tool quota or rate-limit', { backoffMs: limits.quotaBackoffMs, until: now() + limits.quotaBackoffMs, implementationSessionId: sid }, now() + limits.quotaBackoffMs); }
         if (res.status !== 'exited' || res.exitCode !== 0 || !p.sessionId || p.sessionId === sid || typeof p.text !== 'string' || !p.text.trim() || p.text.length > 100000 || revisionOf(fresh) !== rev) {
-          journal.fail(opId, 'revisão independente não comprovada');
+          journal.fail(opId, 'independent review not proven');
           return out('blocked', { reason: 'review_unverified', implementationSessionId: sid, detail: { status: res.status, exitCode: res.exitCode, sessionPresent: !!p.sessionId, sameSession: !!p.sessionId && p.sessionId === sid, stale: revisionOf(fresh) !== rev } });
         }
         journal.confirm(opId, { sessionId: p.sessionId, revision: rev, scope: review.scope, focus: review.focus ?? null, ...(queuedReview ? { queuedReview: true, implementationSessionId: sid, text: p.text } : {}) });
@@ -222,23 +222,23 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
       const ok = res.status === 'exited' && res.exitCode === 0;
       let requested = null;
       if (ok && !p.denied && !p.quota) {
-        try { requested = JSON.parse(p.text ?? '')?.harness_review ?? null; } catch { /* resposta comum do owner */ }
+        try { requested = JSON.parse(p.text ?? '')?.harness_review ?? null; } catch { /* ordinary owner response */ }
       }
       const fresh = await decide({ effects: !requested });
       if (!owner()) return lost();
       if (fresh.outcome === 'blocked') {
-        // Bloqueio (ex.: fechamento incerto/recusado/divergente) não é avanço: não confirma nem zera tentativas.
-        const why = `decisão bloqueada após o lançamento: ${fresh.reason ?? 'sem motivo'}`;
+        // A block (e.g. uncertain/refused/diverged close) is not progress: neither confirm nor zero attempts.
+        const why = `decision blocked after launch: ${fresh.reason ?? 'no reason'}`;
         if (ok) journal.uncertain(opId, why); else journal.fail(opId, why, { retryable: true });
         return out('blocked', { reason: fresh.reason ?? null, decision: fresh });
       }
       if (requested) {
         if (advanced(before, fresh) || revisionOf(fresh) !== rev) {
-          journal.fail(opId, 'checkpoint mudou durante pedido de revisão');
+          journal.fail(opId, 'checkpoint changed during the review request');
           return out('blocked', { reason: 'review_request_stale', implementationSessionId: sid });
         }
         if (!sid || typeof requested.scope !== 'string' || !requested.scope.trim() || !Array.isArray(requested.references) || !requested.references.length || requested.references.some(x => typeof x !== 'string' || !x.trim()) || (requested.focus != null && typeof requested.focus !== 'string') || adapter.reviewIsolation !== 'fresh-read-only' || adapter.unapplied?.({ readOnly: true })?.includes('readOnly')) {
-          journal.fail(opId, 'pedido de revisão independente inválido');
+          journal.fail(opId, 'invalid independent-review request');
           return out('blocked', { reason: 'review_request_invalid' });
         }
         journal.confirm(opId, { exitCode: 0, status: res.status, reviewRequested: true, sessionId: sid });
@@ -247,20 +247,20 @@ export async function runUnit({ unit, execution, decide, adapter, executor, jour
         continue;
       }
       if (advanced(before, fresh)) {
-        // Avanço real do checkpoint vence sinais textuais ou estruturados de negação/quota.
+        // Real checkpoint progress beats textual or structured denial/quota signals.
         journal.confirm(opId, { exitCode: res.exitCode, status: res.status, progressKey: progressKey(fresh), sessionId: p.sessionId, denied: p.denied || undefined });
         journal.recordProgress(unit, activity, rev, progressKey(fresh));
       } else if (p.denied) {
-        journal.fail(opId, 'permissão negada');
-        return { ...suspend('permission', 'permissão negada pela ferramenta'), status: 'blocked', stop: 3 };
+        journal.fail(opId, 'permission denied');
+        return { ...suspend('permission', 'permission denied by the tool'), status: 'blocked', stop: 3 };
       } else if (p.quota) {
         journal.fail(opId, 'quota/rate-limit', { retryable: true });
-        return suspend('quota', 'quota ou rate-limit da ferramenta', { backoffMs: limits.quotaBackoffMs, until: now() + limits.quotaBackoffMs }, now() + limits.quotaBackoffMs);
+        return suspend('quota', 'tool quota or rate-limit', { backoffMs: limits.quotaBackoffMs, until: now() + limits.quotaBackoffMs }, now() + limits.quotaBackoffMs);
       } else if (revisionOf(fresh) !== rev) {
-        journal.fail(opId, 'revisão do checkpoint mudou durante a execução: efeito descartado (stale)', { retryable: true });
+        journal.fail(opId, 'checkpoint revision changed during execution: effect discarded (stale)', { retryable: true });
       } else if (ok) {
         journal.confirm(opId, { exitCode: 0, status: res.status, noProgress: true });
-      } else journal.fail(opId, `falha: ${res.status} exit=${res.exitCode}`, { retryable: true });
+      } else journal.fail(opId, `failure: ${res.status} exit=${res.exitCode}`, { retryable: true });
       d = fresh;
     }
   } finally {

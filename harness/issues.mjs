@@ -88,7 +88,11 @@ export function parseRegister(text) {
     for (const dep of issue.dependsOn) {
       if (!ID.test(dep)) errors.push(`${issue.id}: invalid dependency "${dep}".`);
       else if (dep === issue.id) errors.push(`${issue.id}: an issue cannot depend on itself.`);
-      else if (nextId && idPrefix(dep) === idPrefix(nextId) && idNumber(dep) >= idNumber(nextId)) errors.push(`${issue.id}: dependency ${dep} was never assigned (next ID is ${nextId}).`);
+      else if (nextId && idPrefix(dep) !== idPrefix(nextId)) {
+        errors.push(`${issue.id}: dependency ${dep} is not an ID of this register (expected prefix ${idPrefix(nextId)}).`);
+      } else if (nextId && (idNumber(dep) < 1 || idNumber(dep) >= idNumber(nextId))) {
+        errors.push(`${issue.id}: dependency ${dep} was never assigned (next ID is ${nextId}).`);
+      }
     }
     const authorization = (fields.authorization ?? 'granted').toLowerCase();
     if (!['granted', 'deferred'].includes(authorization)) errors.push(`${issue.id}: invalid authorization "${fields.authorization}" (expected: granted, deferred).`);
@@ -132,9 +136,12 @@ export function parseSelection(args, register) {
 }
 
 // Plan the selection. Register order is priority order; a dependency always runs before its dependents.
-// A dependency is satisfied when it is no longer in the register (accepted), or when it is part of the same selection and is
-// itself runnable or awaiting validation (it then runs first). Anything else holds the dependent. Unselected issues are never added.
+// A dependency is satisfied when it is an assigned ID of this register that is no longer present (accepted and removed),
+// or when it is part of the same selection and is itself runnable or awaiting validation (it then runs first).
+// parseRegister must already have rejected foreign, never-assigned and malformed IDs; absence alone is not satisfaction.
+// Anything else holds the dependent. Unselected issues are never added.
 export function planIssues(register, selection) {
+  if (register.errors.length) throw new Error(`Invalid register: ${register.errors.join(' ')}`);
   const byId = new Map(register.issues.map(issue => [issue.id, issue]));
   const selected = new Set(selection.ids);
   const verdict = new Map();

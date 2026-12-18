@@ -1,64 +1,64 @@
-# Critérios de aceite, rastreabilidade e matriz de cobertura
+# Acceptance criteria, traceability and coverage matrix
 
-Norma global (D-90). Vale para qualquer projeto; valores locais ficam na configuração do projeto.
+Global norm (D-90). It applies to any project; local values live in project configuration.
 
-## 1. Fonte de verdade
+## 1. Source of truth
 
-O corpo do card no provedor de work items é a fonte de verdade de requisitos, critérios de aceite e exemplos de comportamento. O processo não gera arquivos de cenários (por exemplo, `.feature`). Informação obrigatória ausente (card sem identificador verificável, critério sem ID) bloqueia o avanço; nunca desvia para outro procedimento.
+The card body in the work-item provider is the source of truth for requirements, acceptance criteria and behavior examples. The process does not generate scenario files (for example, `.feature`). Missing required information (a card without a verifiable identifier, a criterion without an ID) blocks progress; never divert to another procedure.
 
-## 2. Critério de aceite
+## 2. Acceptance criterion
 
-Cada critério é uma afirmação observável com:
+Each criterion is an observable assertion with:
 
-- **ID estável** `AC-<chave>-<seq>`: por padrão, `<chave>` é o identificador completo do work item codificado com percent-encoding UTF-8, sem perda. O projeto pode configurar uma extração explícita que preserve IDs existentes; nenhuma regra global extrai somente dígitos. `<seq>` tem no mínimo três dígitos, a partir de `001`. A identidade canônica inclui provedor, projeto/repositório e item, além do ID local; iguais entre projetos não colidem. Subtask referencia critério e origem do pai sem renumerar.
-- **Criticidade:** `critical`, `normal` ou `optional`.
-- **Exemplos de comportamento aprovados**, abaixo dos critérios aplicáveis, em texto natural: condição ou dado, ação e resultado observável. Cobrir fluxo principal e exceções, limites e regressões relevantes ao risco, sem quantidade fixa ou formato BDD obrigatório.
+- **Stable ID** `AC-<key>-<seq>`: by default, `<key>` is the work item's complete identifier encoded with UTF-8 percent-encoding, without loss. The project may configure an explicit extraction that preserves existing IDs; no global rule extracts digits only. `<seq>` has at least three digits, starting at `001`. Canonical identity includes provider, project/repository and item, plus the local ID; equals across projects do not collide. A subtask references the parent's criterion and origin without renumbering.
+- **Criticality:** `critical`, `normal` or `optional`.
+- **Approved behavior examples**, under the applicable criteria, in natural language: condition or given, action and observable result. Cover the main flow and exceptions, limits and regressions relevant to the risk, without a fixed quantity or mandatory BDD format.
 
-Antes de concluir o refinamento, apresentar os exemplos relevantes em bloco curto para aprovação, correção ou acréscimo humano. Resultado material indefinido retorna ao discovery; não inventar. Reutilizar aprovação explícita já registrada para o mesmo conteúdo e revisão; mudança material invalida somente o escopo afetado. Ausência de resposta ou autorização de escrita não aprova comportamento. Seguir a intervenção humana e publicação de EXECUTION; não liberar Ready sem aprovação válida.
+Before finishing refinement, present the relevant examples in a short block for human approval, correction or addition. An undefined material result returns to discovery; do not invent. Reuse an explicit approval already recorded for the same content and revision; a material change invalidates only the affected scope. Absence of a reply or write authorization does not approve behavior. Follow EXECUTION's human intervention and publication; do not release Ready without a valid approval.
 
-O ID nunca é renumerado nem reaproveitado. Critério alterado mantém o ID; critério descartado fica marcado como `removido`, com o motivo; critério novo recebe o próximo número. O nível de teste não é definido no refinamento: vem do planejamento técnico.
+The ID is never renumbered or reused. A changed criterion keeps the ID; a discarded criterion is marked `removed`, with the reason; a new criterion receives the next number. The test level is not defined in refinement: it comes from technical planning.
 
-Um critério removido é histórico, não evidência nem cobertura de uma obrigação atual. Se a decisão remover um comportamento e exigir seu contrário (por exemplo, não enviar uma notificação), essa regra negativa precisa de critério ativo. Respeitar a remoção explícita do ID antigo e criar o próximo ID livre para a obrigação nova; não mapear regra vigente apenas a uma linha removida.
+A removed criterion is historical, not evidence or coverage of a current obligation. If the decision removes a behavior and requires its opposite (for example, do not send a notification), that negative rule needs an active criterion. Honor the explicit removal of the old ID and create the next free ID for the new obligation; do not map a current rule only to a removed line.
 
-## 3. Ciclo de vida
+## 3. Lifecycle
 
-| Momento | Responsabilidade |
+| Moment | Responsibility |
 |---|---|
-| Refinamento (skill global `feature-refinement`) | Cria os critérios, os IDs e a criticidade, no corpo do card |
-| Aprovação visual | Incorpora ao card os critérios criados, alterados ou removidos por mudança aprovada na experiência |
-| Decomposição | Distribui os critérios entre as subtasks; todo critério fica atribuído a ao menos uma, e cada subtask lista os IDs sob sua responsabilidade |
-| Planejamento técnico | Consolida contratos, define o nível de teste de cada critério e abre a matriz de cobertura |
-| Implementação e testes | Citam o ID no nome do teste ou em comentário e preenchem a matriz |
-| Revisão | Confere critérios, matriz e evidências por ID |
-| PR final | Resumo da matriz na descrição; a matriz de trabalho permanece no handoff |
+| Refinement (global skill `feature-refinement`) | Creates the criteria, IDs and criticality, in the card body |
+| Visual approval | Incorporates into the card the criteria created, changed or removed by an approved experience change |
+| Decomposition | Distributes criteria among subtasks; every criterion is assigned to at least one, and each subtask lists the IDs it owns |
+| Technical planning | Consolidates contracts, defines the test level of each criterion and opens the coverage matrix |
+| Implementation and tests | Cite the ID in the test name or a comment and fill the matrix |
+| Review | Checks criteria, matrix and evidence by ID |
+| Final PR | Matrix summary in the description; the working matrix stays in the handoff |
 
-## 4. Matriz de cobertura
+## 4. Coverage matrix
 
-Liga cada critério à evidência que o comprova. Colunas: **ID do critério**, **Critério**, **Criticidade**, **Cobertura** (o que a evidência comprova), **Tipo** (teste unitário/de aplicação, de interface, de ponta a ponta, `manual`, `accepted_gap`, `not_applicable`), **Evidência** (caminho e nome do teste, comando ou relatório), **Status**, **Justificativa**.
+Links each criterion to the evidence that proves it. Columns: **Criterion ID**, **Criterion**, **Criticality**, **Coverage** (what the evidence proves), **Type** (unit/application test, interface, end-to-end, `manual`, `accepted_gap`, `not_applicable`), **Evidence** (path and test name, command or report), **Status**, **Justification**.
 
-Status: `covered`, `accepted_gap`, `blocking_gap`, `execution_pending` (artefato criado e compilável, execução ainda pendente no executor autorizado; não é teste aprovado) e `not_applicable`.
+Status: `covered`, `accepted_gap`, `blocking_gap`, `execution_pending` (artifact created and compilable, execution still pending on the authorized executor; not a passed test) and `not_applicable`.
 
-Regras de bloqueio:
+Blocking rules:
 
-1. `blocking_gap` impede avançar até ser tratado.
-2. Critério `critical` sem teste automatizado e sem exceção aprovada de forma explícita é `blocking_gap`.
-3. `critical` sem teste automatizado, inclusive com verificação `manual`, permanece `blocking_gap` até aprovação humana explícita que identifique critério, revisão e lacuna aceita. Justificativa escrita pelo agente nunca concede essa exceção.
-4. Critério `normal` sem cobertura exige justificativa. Critério `optional` pode ficar `accepted_gap` com justificativa mínima.
-5. Exige-se evidência razoável por critério, não um teste por linha de exemplo. Comportamento melhor coberto em outra camada deve ficar explícito.
-6. `covered` só com evidência de execução aprovada ou verificação humana concluída que prove de forma literal e direta a asserção central do critério na revisão atual. Teste criado ou compilável não equivale a executado ou aprovado. Não bastam teste que "passa perto", prova parcial, inferência arquitetural, prova adiada ou teste sem asserção explícita.
-7. Interação de interface nova ou materialmente alterada exige teste de ponta a ponta diretamente relacionado ao critério, implementado e executado com sucesso antes de QA manual. Reutilize teste existente que cubra a ação e o resultado visível; testes de unidade e componentes não substituem essa execução. Sem impacto em interação, registre N/A fundamentado. Ausência, execução simulada ou evidência desatualizada bloqueiam a prontidão; exceção somente por decisão humana explícita conforme EXECUTION.
-8. A evidência é proporcional ao comportamento e à revisão atual: interface em execução com captura ou trace e asserção pertinente, integração com fluxo real, backend/API/persistência com teste apropriado, scripts com execução e estado produzido. Uma demonstração visual com mocks não comprova integração. Registre origem, escopo, revisão e referência verificável; revisor avalia suficiência e pode reutilizar evidência válida.
+1. `blocking_gap` prevents progress until it is treated.
+2. A `critical` criterion without an automated test and without an explicitly approved exception is `blocking_gap`.
+3. `critical` without an automated test, including with `manual` verification, remains `blocking_gap` until an explicit human approval that identifies criterion, revision and accepted gap. A justification written by the agent never grants that exception.
+4. A `normal` criterion without coverage requires a justification. An `optional` criterion may stay `accepted_gap` with a minimal justification.
+5. Reasonable evidence per criterion is required, not one test per example line. Behavior better covered in another layer must be explicit.
+6. `covered` only with evidence of a passed execution or a completed human verification that proves, literally and directly, the criterion's central assertion at the current revision. A created or compilable test is not equivalent to executed or passed. A test that "passes nearby", partial proof, architectural inference, deferred proof or a test without an explicit assertion is not enough.
+7. A new or materially changed interface interaction requires an end-to-end test directly related to the criterion, implemented and executed successfully before manual QA. Reuse an existing test that covers the visible action and result; unit and component tests do not replace that execution. Without interaction impact, record a grounded N/A. Absence, simulated execution or stale evidence blocks readiness; exception only by explicit human decision under EXECUTION.
+8. Evidence is proportional to the behavior and the current revision: interface in execution with capture or trace and a pertinent assertion, integration with a real flow, backend/API/persistence with an appropriate test, scripts with execution and produced state. A visual demonstration with mocks does not prove integration. Record origin, scope, revision and a verifiable reference; the reviewer evaluates sufficiency and may reuse valid evidence.
 
-A matriz não cria exigências de teste: a camada e o tipo vêm do planejamento técnico e do projeto. Validação que pertence a etapa posterior é registrada como cobertura futura sem bloquear a etapa atual, mas nunca como `covered`.
+The matrix does not create test requirements: layer and type come from technical planning and the project. Validation that belongs to a later stage is recorded as future coverage without blocking the current stage, but never as `covered`.
 
-## 5. Fronteira global × projeto
+## 5. Global × project boundary
 
-Global: este documento e a skill `feature-refinement`. Projeto: onde ficam handoff e matriz, a sintaxe de citação do ID nos testes, os comandos de validação e os gates que consomem a matriz. Nenhuma regra aqui depende de linguagem, framework ou provedor específico.
+Global: this document and the `feature-refinement` skill. Project: where handoff and matrix live, the ID citation syntax in tests, validation commands and the gates that consume the matrix. No rule here depends on a specific language, framework or provider.
 
-## 6. Material anterior
+## 6. Prior material
 
-Arquivos de cenários e citações de IDs anteriores ao processo permanecem apenas até a descontinuação do processo antigo; a remoção planejada está nas questões abertas de `DECISIONS.md`. Não são criados, editados nem usados como fonte neste processo.
+Scenario files and ID citations from before the process remain only until the old process is discontinued; planned removal is in the open questions of `DECISIONS.md`. They are not created, edited or used as a source in this process.
 
-## 7. Revisão e distribuição
+## 7. Review and distribution
 
-Aplicar `EXECUTION.md`: snapshot/hash dos requisitos, classificação de mudança material, validade das evidências e instalação local identificada. Formatação não invalida aprovação automaticamente; alteração de ID estável não dispensa verificar a redação atual. Normas locais do projeto contêm somente valores e particularidades.
+Apply `EXECUTION.md`: requirements snapshot/hash, material-change classification, evidence validity and identified local installation. Formatting does not automatically invalidate approval; changing a stable ID does not waive checking the current wording. Local project norms contain only values and particulars.

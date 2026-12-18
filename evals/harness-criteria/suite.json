@@ -54,7 +54,7 @@
     },
     {
       "id": "T61",
-      "prompt": "Use feature-refinement. Return the refined result only. Research disabled. interview_skill: null. Do not write files or access a tracker. The caller provides the verified identifier as plain text. Identifier MHU-0210. Explicit configuration: criteria.key_pattern: \"^MHU-(?<key>\\d{4})$\". Requirement: Document owners may cancel their own Draft documents. Published and Cancelled documents cannot be cancelled. Other users cannot cancel. Rejected actions preserve status. A successful cancellation changes status to Cancelled. No other behavior changes."
+      "prompt": "Use feature-refinement. Return the refined result only. Research disabled. interview_skill: null. Do not write files or access a tracker. The caller provides the verified identifier as plain text. Identifier ITEM-0210. Explicit configuration: criteria.key_pattern: \"^ITEM-(?<key>\\d{4})$\". Requirement: Document owners may cancel their own Draft documents. Published and Cancelled documents cannot be cancelled. Other users cannot cancel. Rejected actions preserve status. A successful cancellation changes status to Cancelled. No other behavior changes."
     },
     {
       "id": "T62",
