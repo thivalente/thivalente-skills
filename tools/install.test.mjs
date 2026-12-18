@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const installer = resolve(dirname(fileURLToPath(import.meta.url)), 'install.mjs');
-test('cópia controlada preserva destino divergente e bloqueia atualização alterada', () => {
+test('controlled copy preserves diverging destination and blocks modified refresh', () => {
   const root = mkdtempSync(join(tmpdir(), 'harness-install-'));
   const install = target => spawnSync(process.execPath, [installer, target], { encoding: 'utf8' });
   try {
