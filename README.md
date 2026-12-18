@@ -14,6 +14,8 @@ Each skill lives in its own folder:
 
 - **[feature-refinement](skills/feature-refinement/README.md)** — evidence-based functional refinement with optional skill composition and configurable delivery.
 
+- **[issues](skills/issues/README.md)** — `/issues` entry for the active issue register: read-only listing, execution of selected issues or `All`, with eligibility, order and status recorded by the package module `issues.mjs`.
+
 - **guided-discovery** — clarifies an open topic through a finite, evidence-based sequence of questions, with a temporary handoff and a final synthesis.
 
 ## Installation

@@ -20,6 +20,7 @@ const sourceFiles = {
   'adapters.mjs': 'tools/adapters.mjs',
   'test-run.mjs': 'tools/test-run.mjs',
   'doctor.mjs': 'tools/doctor.mjs',
+  'issues.mjs': 'tools/issues.mjs',
 };
 const files = {};
 for (const [target, source] of Object.entries(sourceFiles)) {
