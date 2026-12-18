@@ -1,117 +1,113 @@
-# Aprovação visual no frontend mockado (Analysis)
+# Visual approval on the mocked frontend (Analysis)
 
-**Estado:** norma consolidada em 12/12/2026 após revisão independente (D-87 a D-93); implementação e validação das capacidades em `PROGRESS.md`; piloto não iniciado. Substitui `DESIGN-SYSTEM-SYNC.md` como fluxo padrão de aprovação visual; aquele documento fica preservado como histórico dos experimentos Penpot/Figma e não é mais exigido (D-84).
+Global norm (D-78 to D-84, D-87). Visual approval through an external design tool is not part of the flow.
 
-Princípio: o frontend real, com dados simulados e o Design System em código, é o artefato de aprovação **e** a base da implementação. O usuário aprova a experiência; não revisa código, contratos nem arquitetura. A IA responde pela qualidade técnica com os gates que o projeto já possui. Nada aqui cria um segundo frontend, um protótipo descartável, um catálogo paralelo ou um processo de sincronização.
+Principle: the real frontend, with simulated data and the Design System in code, is the approval artifact **and** the implementation base. The user approves the experience; they do not review code, contracts or architecture. The AI is accountable for technical quality with the gates the project already has. Nothing here creates a second frontend, a disposable prototype, a parallel catalog or a synchronization process.
 
-## 1. Fronteira global × projeto
+## 1. Global × project boundary
 
-| Harness global (este documento) | Projeto (configuração versionada no repositório do projeto) |
+| Harness global (this document) | Project (versioned configuration in the project repository) |
 |---|---|
-| Quando exigir aprovação visual; quando criar a branch | Branch de integração, prefixo e padrão de nome de branch |
-| Como preservar o frontend aprovado e como retomá-lo | Comando e rota para executar o frontend mockado |
-| Como tratar contratos provisórios | Estratégia de mocks, referências de contratos e padrões de API |
-| Gates: preservar os do projeto; regras para adaptá-los | Quais gates existem, comandos e qual deles é adiado e para onde |
-| Registro no card (marcador) e descoberta determinística | Provedor do card e identificador |
-| Reaprovação, decomposição, integração e revalidação | Design System em código, padrões de UI, i18n, acessibilidade |
-| Autorização de servidor local, navegador e Playwright para o agente na fase visual | Regras locais que limitam essas ferramentas |
+| When to require visual approval; when to create the branch | Integration branch, prefix and branch-name pattern |
+| How to preserve the approved frontend and how to resume it | Command and route to run the mocked frontend |
+| How to treat provisional contracts | Mock strategy, contract references and API patterns |
+| Gates: preserve the project's; rules to adapt them | Which gates exist, commands and which is deferred and to where |
+| Record on the card (marker) and deterministic discovery | Card provider and identifier |
+| Reapproval, decomposition, integration and revalidation | Design System in code, UI patterns, i18n, accessibility |
+| Authorization of local server, browser and Playwright for the agent in the visual phase | Local rules that limit those tools |
 
-Normas globais referenciam configurações do projeto **pelo nome do conceito** (ex.: "comando de execução do frontend mockado"), nunca por caminho ou tecnologia de um projeto específico. Nenhuma regra desta norma pressupõe Angular.
+Global norms reference project settings **by concept name** (e.g. "mocked frontend run command"), never by a path or technology of a specific project. No rule in this norm assumes Angular.
 
-## 2. Quando se aplica
+## 2. When it applies
 
-Aplica-se a card que cria ou altera experiência visível: tela nova, mudança de layout, fluxo, navegação, estados, interação, responsividade ou mudança visual em componente compartilhado.
+It applies to a card that creates or changes visible experience: a new screen, layout change, flow, navigation, states, interaction, responsiveness or a visual change in a shared component.
 
-Não se aplica (registrar `N/A` com justificativa no refinamento): card sem interface; correção que restaura comportamento visual já aprovado sem alterá-lo; ajuste textual sem impacto de layout; backend, infraestrutura ou alteração interna. Dúvida material sobre impacto de UX: aplica-se.
+It does not apply (record `N/A` with a justification in refinement): a card without an interface; a fix that restores already approved visual behavior without changing it; a textual adjustment without layout impact; backend, infrastructure or an internal change. A material doubt about UX impact: it applies.
 
-Card sem impacto visual não exige frontend mockado, aprovação visual nem branch em Analysis. A branch é criada ao entrar em desenvolvimento (seção 8).
+A card without visual impact does not require a mocked frontend, visual approval or a branch in Analysis. The branch is created when entering development (section 8).
 
-## 3. Fluxo em Analysis (card com impacto visual)
+## 3. Flow in Analysis (card with visual impact)
 
-1. Executar o refinamento e consolidar requisitos, critérios de aceite com ID estável `AC-<chave>-<seq>` e exemplos de comportamento no corpo do card (`ACCEPTANCE-CRITERIA.md`). A skill `develop` encadeia este passo, a preparação e o frontend mockado a partir de `/develop <CARD>`, sem comando intermediário.
-2. Identificar o impacto visual.
-3. Criar a branch do card a partir da branch de integração atualizada, em worktree quando aplicável (seção 7).
-4. Desenvolver o frontend mockado conforme a seção 4, aplicando o processo de frontend com mocks que o projeto já possui.
-5. Executar os gates do projeto aplicáveis (seção 6).
-6. Apresentar a funcionalidade: o usuário acessa o frontend mockado e navega.
-7. Ajustar conforme o feedback e reexecutar as validações afetadas, até a aprovação. Não há limite artificial de rodadas. Mudança de comportamento aprovada nesta iteração é incorporada ao corpo do card (critério criado, alterado ou removido, sem renumerar IDs).
-8. Registrar a aprovação: publicar a branch e registrar o marcador no card (seção 7).
-9. Concluir a decomposição, quando necessária, distribuindo os critérios `AC-…` entre as subtasks (todo critério atribuído a ao menos uma), e avançar a Ready pelos critérios existentes. Depois da aprovação visual registrada, `/develop` continua automaticamente nesta etapa e na movimentação para Ready, sem novo comando. Ready não autoriza implementação; a seleção humana para Todo permanece.
+1. Run refinement and consolidate requirements, acceptance criteria with stable ID `AC-<key>-<seq>` and behavior examples in the card body (`ACCEPTANCE-CRITERIA.md`). The `develop` skill chains this step, preparation and the mocked frontend from `/develop <CARD>`, without an intermediate command.
+2. Identify the visual impact.
+3. Create the card branch from the updated integration branch, in a worktree when applicable (section 7).
+4. Develop the mocked frontend according to section 4, applying the project's existing frontend-with-mocks process.
+5. Run the applicable project gates (section 6).
+6. Present the functionality: the user accesses the mocked frontend and navigates. Waiting and resume follow Analysis Review according to EXECUTION.md Board flow and queues.
+7. Adjust according to feedback and rerun affected validations, until approval. There is no artificial round limit. Behavior change approved in this iteration is incorporated into the card body (criterion created, changed or removed, without renumbering IDs).
+8. Record the approval: publish the branch and record the marker on the card (section 7).
+9. Finish decomposition, when needed, distributing `AC-…` criteria among subtasks (every criterion assigned to at least one), and advance to Ready by the existing criteria. After recorded visual approval, `/develop` continues this stage and the move to Ready without a new command, provided the project binds the decomposition and Ready owners; until then the command reports the missing capability (EXECUTION, Entry and recovery). Ready does not authorize implementation; human selection to Todo remains.
 
-A aprovação visual ocorre antes de concluir a decomposição e de entrar em Ready. O código produzido **não** é integrado à branch de integração e **não** abre PR em Analysis.
+Visual approval happens before finishing decomposition and entering Ready. The produced code is **not** integrated into the integration branch and does **not** open a PR in Analysis.
 
-## 4. Escopo do frontend mockado
+## 4. Scope of the mocked frontend
 
-Reaproveita o processo de frontend com mocks do projeto, com as interações necessárias para avaliar a experiência, quando aplicáveis: navegação, formulários, filtros, listagens, diálogos, estados visuais, validações apresentadas ao usuário, responsividade e comportamentos simulados. Não é uma representação estática. O objetivo é um frontend reaproveitável, próximo do definitivo, sem implementar o backend.
+It reuses the project's frontend-with-mocks process, with the interactions needed to evaluate the experience, when applicable: navigation, forms, filters, listings, dialogs, visual states, validations shown to the user, responsiveness and simulated behaviors. It is not a static representation. The goal is a reusable frontend, close to the definitive one, without implementing the backend.
 
-Componentes, tokens, estilos e padrões do Design System em código são reutilizados; componentes ou alterações compartilhadas são criados no código somente quando necessário e avaliados visualmente na própria aprovação.
+Components, tokens, styles and Design System patterns in code are reused; shared components or changes are created in code only when needed and evaluated visually in the same approval.
 
-## 5. Contratos provisórios
+## 5. Provisional contracts
 
-A ausência de planejamento técnico definitivo não autoriza mocks ou contratos improvisados.
+Absence of definitive technical planning does not authorize improvised mocks or contracts.
 
-- **Tela ou funcionalidade existente:** reutilizar contratos, serviços, DTOs e handlers existentes; estender somente quando necessário, preservando os padrões da funcionalidade.
-- **Tela ou funcionalidade nova:** propor os contratos necessários e criar endpoints simulados, DTOs e demais estruturas pelos mecanismos e padrões de nomenclatura do projeto.
-- Os contratos criados ou alterados em Analysis são **provisórios**, com qualidade suficiente para serem reaproveitados. Não exigem revisão humana em Analysis.
-- No planejamento técnico em In Progress: revisar e consolidar os contratos, validar compatibilidade com a arquitetura e o backend, e adequar o frontend quando houver mudança.
-- O projeto mantém uma referência objetiva dos padrões de API (nomenclatura, contratos, DTOs, paginação e filtros, erros, permissões, serviços do frontend, organização dos mocks, extensão de contratos). Reutilizar o que existe; complementar somente lacunas reais.
+- **Existing screen or feature:** reuse existing contracts, services, DTOs and handlers; extend only when needed, preserving the feature's patterns.
+- **New screen or feature:** propose the needed contracts and create simulated endpoints, DTOs and other structures through the project's mechanisms and naming patterns.
+- Contracts created or changed in Analysis are **provisional**, with enough quality to be reused. They do not require human review in Analysis.
+- In technical planning in In Progress: review and consolidate contracts, validate compatibility with architecture and backend, and adapt the frontend when there is a change.
+- The project keeps an objective reference of API patterns (naming, contracts, DTOs, pagination and filters, errors, permissions, frontend services, mock organization, contract extension). Reuse what exists; complement only real gaps.
 
-## 5a. Requisitos e critérios de aceite
+## 5a. Requirements and acceptance criteria
 
-Requisitos, critérios e exemplos de comportamento vivem no corpo do card, com IDs `AC-<chave>-<seq>`, conforme `ACCEPTANCE-CRITERIA.md` (D-85). Nesta norma: a aprovação visual incorpora ao card as mudanças de comportamento aprovadas, e a decomposição distribui os critérios entre as subtasks.
+Requirements, criteria and behavior examples live in the card body, with IDs `AC-<key>-<seq>`, according to `ACCEPTANCE-CRITERIA.md` (D-85). In this norm: visual approval incorporates approved behavior changes into the card, and decomposition distributes criteria among subtasks.
 
-## 6. Gates e responsabilidades
+## 6. Gates and responsibilities
 
-Os gates do processo de frontend com mocks do projeto aplicam-se **integralmente** ao frontend mockado. Não substituir validadores por verificações superficiais nem criar gates paralelos.
+The project's frontend-with-mocks gates apply **in full** to the mocked frontend. Do not replace validators with superficial checks or create parallel gates.
 
-Só é admissível adaptar um gate porque, em Analysis: o contrato ainda é provisório, o backend não existe ou o planejamento técnico definitivo não ocorreu. Cada adaptação registra: a validação original, por que não pode ocorrer em Analysis, em qual etapa ocorrerá e como preserva a finalidade. O projeto publica essa relação em sua configuração. Nenhuma validação necessária à entrega final se perde. Gate que depende de contrato aprovado ou de documentação de comportamento ainda inexistente (ex.: matriz de cobertura de critérios) é **diferido** para In Progress, onde é obrigatório; nunca registrado como cumprido em Analysis.
+Adapting a gate is admissible only because, in Analysis: the contract is still provisional, the backend does not exist or definitive technical planning has not occurred. Each adaptation records: the original validation, why it cannot happen in Analysis, in which stage it will happen and how it preserves the purpose. The project publishes that mapping in its configuration. No validation needed for the final delivery is lost. A gate that depends on an approved contract or on behavior documentation that does not yet exist (e.g. criteria coverage matrix) is **deferred** to In Progress, where it is mandatory; never recorded as fulfilled in Analysis.
 
-| Responsabilidade | Humano | IA |
+| Responsibility | Human | AI |
 |---|---|---|
-| UI, UX, navegabilidade, interações, comportamento percebido | Aprova | Implementa e ajusta |
-| Código, contratos, arquitetura, gates | Não revisa | Responde, com os padrões e gates do projeto |
-| Revisão técnica independente completa | Não exige segundo code review humano | Mantida ao final do desenvolvimento (D-45, D-46) |
-| Validação funcional da entrega integrada | Quando aplicável (D-57) | Prepara evidências |
+| UI, UX, navigability, interactions, perceived behavior | Approves | Implements and adjusts |
+| Code, contracts, architecture, gates | Does not review | Accounts for them, with the project's patterns and gates |
+| Complete independent technical review | Does not require a second human code review | Kept at the end of development (D-45, D-46) |
+| Functional validation of the integrated delivery | When applicable (D-57) | Prepares evidence |
 
-A aprovação visual não representa aprovação técnica nem conclusão da funcionalidade. Card não é Done por ter interface aprovada.
+Visual approval is not technical approval nor completion of the feature. A card is not Done because an interface was approved.
 
-O agente pode usar servidor local, navegador e automação de teste de interface para verificar o que implementou durante a fase visual, respeitando as demais restrições do projeto (porta própria por worktree, encerramento dos processos que iniciou, sem ocupar recursos compartilhados).
+The agent may use a local server, browser and interface-test automation to verify what it implemented during the visual phase, respecting the project's other restrictions (own port per worktree, terminating processes it started, not occupying shared resources).
 
-## 7. Branch, registro e continuidade
+## 7. Branch, record and continuity
 
-Aplicar o contrato único de `EXECUTION.md` para identidade, checkpoint, descoberta e evidências. Branch de card simples é a mesma em Analysis e desenvolvimento. Publicar branch e handoff compacto em checkpoints e ao encerrar sessão, sem PR em Analysis. Worktree e servidor são descartáveis.
+Apply the single `EXECUTION.md` contract for identity, checkpoint, discovery and evidence. A simple card's branch is the same in Analysis and development. Publish according to the `EXECUTION.md` publication policy, without a PR in Analysis. Worktree and server are disposable.
 
-O marcador `harness:visual-approved` identifica projeto/item/unidade, papel da branch, commit/base aprovados, revisão e snapshot dos requisitos/critérios, referência da decisão humana, data, comando/rota, escopo e evidências. O checkpoint usa os campos obrigatórios e a conferência de referências definidos em EXECUTION (`decision`, commit/base, requirements, scope e gates), inclusive após mudar de fase. Campo approved isolado nunca é suficiente. O checkpoint publicado registra fase visual aprovada e gates diferidos; não marca frontend definitivo concluído.
+The `harness:visual-approved` marker identifies project/item/unit, branch role, approved commit/base, requirements/criteria revision and snapshot, human-decision reference, date, command/route, scope and evidence. The checkpoint uses the required fields and reference checks defined in EXECUTION (`decision`, commit/base, requirements, scope and gates), including after changing phase. An isolated approved field is never enough. The published checkpoint records approved visual phase and deferred gates; it does not mark the definitive frontend complete.
 
-Na entrada, buscar branch e registros do card antes de criar trabalho. Validar item, papel da branch, commit existente e ancestralidade, requisitos e checkpoints. Sem marcador, uma branch pode representar trabalho interrompido; nunca inferir aprovação ou conclusão por arquivo. Múltiplas branches de subtasks não são ambiguidade da branch visual. Referência ausente/inconsistente exige reconciliação sem apagar, reconstruir ou pular etapas automaticamente.
+On entry, search branch and card records before creating work. Validate item, branch role, existing commit and ancestry, requirements and checkpoints. Without a marker, a branch may represent interrupted work; never infer approval or completion from a file. Multiple subtask branches are not ambiguity of the visual branch. A missing/inconsistent reference requires reconciliation without deleting, reconstructing or skipping stages automatically.
 
-## 8. Desenvolvimento e reaprovação
+## 8. Development and reapproval
 
-Recuperar a branch publicada correspondente à unidade, atualizar base por merge, preservar commit aprovado e revalidar premissas. Planejamento técnico consolida contratos provisórios e define testes/matriz; concluir os gates adiados antes de backend. A fase A não substitui nenhuma obrigação da fase de fechamento.
+Recover the published branch that corresponds to the unit, update the base by merge, preserve the approved commit and revalidate premises. Technical planning consolidates provisional contracts and defines tests/matrix; finish deferred gates before backend. Phase A does not replace any obligation of the closing phase.
 
-Nova aprovação humana somente se houver mudança material de experiência, requisito ou comportamento. Mudança de apresentação no texto, refatoração, contrato compatível ou atualização de branch não bastam para invalidar aprovação. Diferença de hash aciona análise de impacto com snapshot dos requisitos; julgamento semântico não é substituído por normalização textual. Registrar a análise e reexecutar frontend quando necessário para decidir.
+New human approval only if there is a material change of experience, requirement or behavior. A presentation change in the text, refactoring, a compatible contract or a branch update is not enough to invalidate approval. A hash difference triggers an impact analysis with the requirements snapshot; semantic judgment is not replaced by textual normalization. Record the analysis and rerun frontend when needed to decide.
 
-## 9. Gates e aprovações técnicas
+## 9. Gates and technical approvals
 
-Aprovação humana é da experiência. Contrato, matriz, checklist, planejamento, caso de uso, correção e fechamento técnico seguem automaticamente dentro do escopo autorizado, com gates e revisão independente. Matriz/testes diferidos na fase visual nunca são declarados aprovados. Critério crítico sem automação exige exceção humana explícita conforme `ACCEPTANCE-CRITERIA.md`.
+Human approval is of the experience. Contract, matrix, checklist, planning, use case, correction and technical closure proceed automatically within the authorized scope, with gates and independent review. Matrix/tests deferred in the visual phase are never declared passed. A critical criterion without automation requires an explicit human exception according to `ACCEPTANCE-CRITERIA.md`.
 
-## 10. Decomposição e integração
+## 10. Decomposition and integration
 
-A menor entrega segura é a unidade integrável. Subtask independente usa branch/PR próprios e integra na base pela fila serializada após gates/revisão. Intermediária só se partes não puderem integrar separadamente, com justificativa. O humano valida o pai integrado, sem code review ou aprovação individual de subtask.
-
-A branch visual conserva o commit aprovado. Mapear alterações e critérios para um único proprietário por unidade, inclusive componentes compartilhados. Reutilizar a branch quando corresponder à entrega; caso contrário extrair commits/patches delimitados conforme `EXECUTION.md`. Mudança compartilhada integra antes dos consumidores. Não replicar todo o frontend, reescrever aprovação ou usar a branch visual como PR gigante por conveniência.
-
-Cada extração é revisada e valida somente o que pode integrar com segurança. Parte incompleta não é exposta; mocks continuam isolados e fora do bundle real. Ao integrar unidades, revalidar interações e experiência final; reaprovar somente se materialmente alterada. Subtask Done exige integração na base e gates; pai Done exige todas as entregas e aceite integrado, nunca fechamento por PR individual.
+Integrable unit, branch and PR per subtask, intermediate, subtask and parent Done and distribution of the approved frontend (immutable approved commit, one owner per change, extraction by delimited patch) follow exclusively `EXECUTION.md`, sections Integrable unit and Git and Reuse the approved frontend in decomposition. In this norm: mocks remain isolated and outside the real bundle, an incomplete part is not exposed, and when integrating units the interactions and final experience are revalidated, with reapproval only if the experience is materially changed.
 
 ## 11. Design System
 
-A fonte de verdade é o código da aplicação. Não há biblioteca, catálogo de telas ou inventário em ferramenta externa. A documentação e as regras de adoção do DS pertencem ao projeto.
+The source of truth is the application code. There is no library, screen catalog or inventory in an external tool. DS documentation and adoption rules belong to the project.
 
-## 12. Ready e Done
+## 12. Ready and Done
 
-- **Ready (card com impacto visual):** requisitos e critérios de aceite `AC-…` consolidados no card; frontend mockado aprovado, com marcador registrado; gates de Analysis concluídos; decomposição quando necessária, dependências e conflitos identificados.
-- **Done:** implementação completa, gates restantes, revisão independente, validação funcional integrada quando aplicável (D-57), integração e validações pós-merge exigidas.
+- **Ready (card with visual impact):** requirements and `AC-…` acceptance criteria consolidated on the card; mocked frontend approved, with the marker recorded; Analysis gates complete; decomposition when needed, dependencies and conflicts identified.
+- **Done:** complete implementation, remaining gates, independent review, integrated functional validation when applicable (D-57), integration and required post-merge validations.
 
-## 13. O que esta norma não garante
+## 13. What this norm does not guarantee
 
-Não valida o piloto. Estão por demonstrar: custo e tempo reais do frontend mockado em Analysis, adequação das adaptações de gates, integração incremental de subtasks com revalidação, deriva visual numa branch publicada por semanas e a autorização de ferramentas locais. Ferramenta externa de design não faz parte do fluxo padrão; adotá-la num projeto futuro seria decisão específica desse projeto, sem requisito no fluxo global.
+It does not, by itself, prove the real cost and time of the mocked frontend in Analysis, the adequacy of gate adaptations, incremental subtask integration with revalidation, visual drift on a branch published for weeks, or local tool authorization; that depends on the real ROADMAP deliveries. An external design tool is not part of the default flow; adopting one in a future project would be a decision specific to that project, with no requirement in the global flow.
