@@ -15,8 +15,8 @@ Process owner of the `frontend` stage of `/develop`. It holds no stack or projec
 
 ## Do
 
-Build or adjust the mocked frontend and present it for visual approval (`visual.md`); record approval or feedback as `frontend.md` says. Never approve visuals yourself.
+Build or adjust the mocked frontend and present it for visual approval (`visual.md`); record approval or feedback as `frontend.md` says. Never approve visuals yourself. With `visual.status=not_applicable` there is nothing to build or approve: close the stage with evidence that cites the recorded N/A reason.
 
 ## Close
 
-Close only through `develop.close` (`prepare`, then close). Only `closed` completes the stage; the gates in `develop.gates.frontend` run at closure and cannot be waived or reported by you. Correct technical failures as `correction.md` says before reporting a block. Then return to `/develop`; do not name the next activity.
+Close only through `develop.close` (`prepare`, then close). The draft state is the whole checkpoint with the closed stages appended to `completed`, each as `checkpoints.<stage> = {status: "done", evidence: [paths]}`, and `current_stage` set to the first unfinished stage in this order: project (closed with branch), spec, frontend, backend, e2e, final_checkpoints, manual, then publish. A stage that does not apply closes with a committed note citing its reason as evidence. Only `closed` completes the stage; the gates in `develop.gates.frontend` run at closure and cannot be waived or reported by you. Correct technical failures as `correction.md` says before reporting a block. Then return to `/develop`; do not name the next activity.

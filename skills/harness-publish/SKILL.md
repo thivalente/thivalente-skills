@@ -15,8 +15,8 @@ Process owner of the `publish` stage of `/develop`. It holds no stack or project
 
 ## Do
 
-Publish as `publish.md` says, without repeating a successful write. With `role=aggregate`, follow `aggregate.md`.
+Publish as `publish.md` says, without repeating a successful write: verify the published branch, open the pull request with the project's host and move the card to the column `develop.status_values.awaiting_merge`. The entry then routes `reconcile_publication`, which only reconciles. Merge is a human act; never merge. With `role=aggregate`, follow `aggregate.md`.
 
 ## Close
 
-Close only through `develop.close` (`prepare`, then close). Only `closed` completes the stage; the gates in `develop.gates.publish` run at closure and cannot be waived or reported by you. Then return to `/develop`; do not name the next activity.
+Close only through `develop.close` (`prepare`, then close). The draft state is the whole checkpoint with the closed stages appended to `completed`, each as `checkpoints.<stage> = {status: "done", evidence: [paths]}`, and `current_stage` set to the first unfinished stage in this order: project (closed with branch), spec, frontend, backend, e2e, final_checkpoints, manual, then publish. A stage that does not apply closes with a committed note citing its reason as evidence. Only `closed` completes the stage; the gates in `develop.gates.publish` run at closure and cannot be waived or reported by you. Then return to `/develop`; do not name the next activity.
