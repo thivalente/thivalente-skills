@@ -16,6 +16,8 @@ const sourceFiles = {
   'journal.mjs': 'tools/journal.mjs',
   'executor.mjs': 'tools/executor.mjs',
   'close.mjs': 'tools/close.mjs',
+  'gates.mjs': 'tools/gates.mjs',
+  'rules-pack.mjs': 'tools/rules-pack.mjs',
   'coordinator.mjs': 'tools/coordinator.mjs',
   'adapters.mjs': 'tools/adapters.mjs',
   'test-run.mjs': 'tools/test-run.mjs',
