@@ -15,7 +15,7 @@ Process owner of the `publish` stage of `/develop`. It holds no stack or project
 
 ## Do
 
-Publish as `publish.md` says, without repeating a successful write. With `role=aggregate`, follow `aggregate.md`.
+Publish as `publish.md` says, without repeating a successful write: verify the published branch, open the pull request with the project's host and move the card to the column `develop.status_values.awaiting_merge`. The entry then routes `reconcile_publication`, which only reconciles. Merge is a human act; never merge. With `role=aggregate`, follow `aggregate.md`.
 
 ## Close
 
