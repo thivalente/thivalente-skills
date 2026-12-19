@@ -15,8 +15,8 @@ Process owner of the `project` stage of `/develop`. It holds no stack or project
 
 ## Do
 
-Discover or create the card branch (`unit.md`), record a human hold or the pre-branch record (`hold.md`), and reconcile changed requirements and visual approval (`identity.md`, `visual-continuity.md`) on the same checkpoint (`checkpoint.md`).
+Discover or create the card branch (`unit.md`), record a human hold or the pre-branch record (`hold.md`), and reconcile changed requirements and visual approval (`identity.md`, `visual-continuity.md`) on the same checkpoint (`checkpoint.md`). This owner also completes the `branch` stage: close both together (`stages: ["project", "branch"]`) once `state.branch` names the card branch.
 
 ## Close
 
-Close only through `develop.close` (`prepare`, then close). Only `closed` completes the stage; the gates in `develop.gates.project` run at closure and cannot be waived or reported by you. Correct technical failures as `correction.md` says before reporting a block. Then return to `/develop`; do not name the next activity.
+Close only through `develop.close` (`prepare`, then close). The draft state is the whole checkpoint with the closed stages appended to `completed`, each as `checkpoints.<stage> = {status: "done", evidence: [paths]}`, and `current_stage` set to the first unfinished stage in this order: project (closed with branch), spec, frontend, backend, e2e, final_checkpoints, manual, then publish. A stage that does not apply closes with a committed note citing its reason as evidence. Only `closed` completes the stage; the gates in `develop.gates.project` run at closure and cannot be waived or reported by you. Correct technical failures as `correction.md` says before reporting a block. Then return to `/develop`; do not name the next activity.
