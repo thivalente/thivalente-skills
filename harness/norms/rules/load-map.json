@@ -1,0 +1,357 @@
+{
+  "description": "Per-activity instruction load (H-007, H-005). Every activity loads `core` plus its `files` (paths relative to docs/rules) and its `skill` files (relative to the skills source). `skill_ceiling_bytes` bounds the owner skill so that the whole load stays within the 20 KB ceiling. Files under reference/ are enforced by code and loaded by no activity. Project rule packs (`develop.rules`) are loaded on top, per stage, and measured separately.",
+  "core": "core.md",
+  "budget_bytes": {
+    "core": 4000,
+    "activity_ceiling": 20000,
+    "activity_target": 12000
+  },
+  "activities": {
+    "develop": {
+      "files": [
+        "entry.md"
+      ],
+      "skill": [
+        "develop/SKILL.md",
+        "develop/references/configuration.md"
+      ],
+      "over_target": "The develop skill and its configuration reference (12.7 KB) are not rewritten in Phase 3; the norm part is the core plus entry.md."
+    },
+    "refinement": {
+      "files": [
+        "hold.md",
+        "identity.md",
+        "checkpoint.md",
+        "closure.md",
+        "criteria.md",
+        "visual-scope.md"
+      ],
+      "skill": [
+        "feature-refinement/SKILL.md"
+      ],
+      "over_target": "The feature-refinement skill (11.1 KB) is not rewritten in Phase 3 (out of scope), so the full load stays above the 20 KB ceiling; recorded as a later item. The norm part is the refinement subset of the three norms."
+    },
+    "project": {
+      "files": [
+        "hold.md",
+        "unit.md",
+        "identity.md",
+        "checkpoint.md",
+        "closure.md",
+        "correction.md",
+        "visual-continuity.md"
+      ],
+      "skill": [
+        "harness-project/SKILL.md"
+      ],
+      "skill_ceiling_bytes": 5200,
+      "over_target": "The checkpoint, closure, correction and visual continuity rules are each needed whole at the project checkpoint; splitting them further would duplicate rules across activities."
+    },
+    "frontend": {
+      "files": [
+        "frontend.md",
+        "visual.md",
+        "tests.md",
+        "correction.md",
+        "closure.md"
+      ],
+      "skill": [
+        "harness-frontend/SKILL.md"
+      ],
+      "skill_ceiling_bytes": 2400,
+      "over_target": "Frontend needs the visual approval rules (visual.md) and the shared test, correction and closure rules; the owner skill is kept to a thin process wrapper (ceiling 2.4 KB)."
+    },
+    "decomposition": {
+      "files": [
+        "unit.md",
+        "frontend-reuse.md",
+        "checkpoint.md",
+        "closure.md",
+        "readiness.md"
+      ],
+      "over_target": "Not a measured activity (H-010); the unit, reuse and readiness rules are loaded whole."
+    },
+    "ready": {
+      "files": [
+        "board.md",
+        "checkpoint.md",
+        "closure.md",
+        "readiness.md"
+      ],
+      "over_target": "Not a measured activity; the board rules are only the board section of EXECUTION.md and are loaded whole."
+    },
+    "spec": {
+      "files": [
+        "identity.md",
+        "tests.md",
+        "closure.md",
+        "criteria.md",
+        "coverage.md",
+        "planning.md"
+      ],
+      "skill": [
+        "harness-spec/SKILL.md"
+      ],
+      "skill_ceiling_bytes": 4000,
+      "over_target": "Spec loads the acceptance criteria, coverage and planning rules from ACCEPTANCE-CRITERIA.md with the shared test and closure rules; each file is needed whole to write a specification."
+    },
+    "backend": {
+      "files": [
+        "tests.md",
+        "correction.md",
+        "evidence.md",
+        "closure.md",
+        "coverage.md"
+      ],
+      "skill": [
+        "harness-backend/SKILL.md"
+      ],
+      "skill_ceiling_bytes": 5800,
+      "over_target": "Backend shares the test, correction, evidence, closure and coverage files with e2e; splitting them further would duplicate rules."
+    },
+    "e2e": {
+      "files": [
+        "e2e.md",
+        "tests.md",
+        "correction.md",
+        "evidence.md",
+        "closure.md",
+        "coverage.md"
+      ],
+      "skill": [
+        "harness-e2e/SKILL.md"
+      ],
+      "skill_ceiling_bytes": 4800,
+      "over_target": "The e2e rule shares the test, correction, evidence, closure and coverage files with backend; splitting them further would duplicate rules."
+    },
+    "final_checkpoints": {
+      "files": [
+        "review.md",
+        "evidence.md",
+        "checkpoint.md",
+        "aggregate.md",
+        "correction.md",
+        "closure.md",
+        "coverage.md"
+      ],
+      "skill": [
+        "harness-final-checkpoints/SKILL.md"
+      ],
+      "skill_ceiling_bytes": 2600,
+      "over_target": "The final review needs the review, evidence, aggregate, correction and coverage rules together; the owner skill is kept to a thin process wrapper (ceiling 2.6 KB)."
+    },
+    "manual": {
+      "files": [
+        "hold.md",
+        "checkpoint.md",
+        "aggregate.md",
+        "closure.md",
+        "coverage.md"
+      ],
+      "skill": [
+        "harness-manual/SKILL.md"
+      ],
+      "skill_ceiling_bytes": 5900,
+      "over_target": "Manual validation needs the hold, checkpoint, aggregate, closure and coverage rules; each is needed whole."
+    },
+    "publish": {
+      "files": [
+        "publish.md",
+        "aggregate.md",
+        "closure.md"
+      ],
+      "skill": [
+        "harness-publish/SKILL.md"
+      ],
+      "skill_ceiling_bytes": 8600,
+      "over_target": "Norm part within the target; with its owner skill the load may exceed 12 KB, up to skill_ceiling_bytes."
+    },
+    "controlled": {
+      "files": [
+        "controlled.md"
+      ]
+    },
+    "install": {
+      "files": [
+        "install.md"
+      ]
+    },
+    "adoption": {
+      "files": [
+        "boundaries.md"
+      ]
+    }
+  },
+  "files": {
+    "entry.md": {
+      "owners": [
+        "develop"
+      ]
+    },
+    "hold.md": {
+      "owners": [
+        "refinement",
+        "project",
+        "manual"
+      ]
+    },
+    "identity.md": {
+      "owners": [
+        "refinement",
+        "project",
+        "spec"
+      ]
+    },
+    "checkpoint.md": {
+      "owners": [
+        "refinement",
+        "project",
+        "decomposition",
+        "ready",
+        "final_checkpoints",
+        "manual"
+      ]
+    },
+    "closure.md": {
+      "owners": [
+        "refinement",
+        "project",
+        "frontend",
+        "decomposition",
+        "ready",
+        "spec",
+        "backend",
+        "e2e",
+        "final_checkpoints",
+        "manual",
+        "publish"
+      ]
+    },
+    "criteria.md": {
+      "owners": [
+        "refinement",
+        "spec"
+      ]
+    },
+    "visual-scope.md": {
+      "owners": [
+        "refinement"
+      ]
+    },
+    "unit.md": {
+      "owners": [
+        "project",
+        "decomposition"
+      ]
+    },
+    "correction.md": {
+      "owners": [
+        "project",
+        "frontend",
+        "backend",
+        "e2e",
+        "final_checkpoints"
+      ]
+    },
+    "visual-continuity.md": {
+      "owners": [
+        "project"
+      ]
+    },
+    "frontend.md": {
+      "owners": [
+        "frontend"
+      ]
+    },
+    "visual.md": {
+      "owners": [
+        "frontend"
+      ]
+    },
+    "tests.md": {
+      "owners": [
+        "frontend",
+        "spec",
+        "backend",
+        "e2e"
+      ]
+    },
+    "frontend-reuse.md": {
+      "owners": [
+        "decomposition"
+      ]
+    },
+    "readiness.md": {
+      "owners": [
+        "decomposition",
+        "ready"
+      ]
+    },
+    "board.md": {
+      "owners": [
+        "ready"
+      ]
+    },
+    "coverage.md": {
+      "owners": [
+        "spec",
+        "backend",
+        "e2e",
+        "final_checkpoints",
+        "manual"
+      ]
+    },
+    "planning.md": {
+      "owners": [
+        "spec"
+      ]
+    },
+    "evidence.md": {
+      "owners": [
+        "backend",
+        "e2e",
+        "final_checkpoints"
+      ]
+    },
+    "e2e.md": {
+      "owners": [
+        "e2e"
+      ]
+    },
+    "review.md": {
+      "owners": [
+        "final_checkpoints"
+      ]
+    },
+    "aggregate.md": {
+      "owners": [
+        "final_checkpoints",
+        "manual",
+        "publish"
+      ]
+    },
+    "publish.md": {
+      "owners": [
+        "publish"
+      ]
+    },
+    "controlled.md": {
+      "owners": [
+        "controlled"
+      ]
+    },
+    "install.md": {
+      "owners": [
+        "install"
+      ]
+    },
+    "boundaries.md": {
+      "owners": [
+        "adoption"
+      ]
+    },
+    "reference/code-contracts.md": {
+      "owners": []
+    }
+  }
+}

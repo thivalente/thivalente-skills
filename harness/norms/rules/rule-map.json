@@ -1,0 +1,1030 @@
+{
+  "description": "One entry per rule of the original norms at source_revision: its ID, source norm, original section, destination file (relative to docs/rules) and the SHA-256 of its exact text. Rules under reference/ name the code that enforces them.",
+  "source_revision": "d0b4a996e5fd2eca27964492ad7a73804b94bcfe",
+  "rules": [
+    {
+      "id": "EX-001",
+      "source": "docs/EXECUTION.md",
+      "section": "preamble",
+      "file": "core.md",
+      "sha256": "6315dcd58215055728992deeb963d4de3f47998abadd161d40d61a422f02aaf7"
+    },
+    {
+      "id": "EX-002",
+      "source": "docs/EXECUTION.md",
+      "section": "Authority and authorization",
+      "file": "core.md",
+      "sha256": "1740cf4202b593f2a1f66ac948e2eb263e1bed715f46c79225e4affda4dd83ae"
+    },
+    {
+      "id": "EX-003",
+      "source": "docs/EXECUTION.md",
+      "section": "Execution modes",
+      "file": "entry.md",
+      "sha256": "8e779abdbb3357d9c9c58289c025c046f9c6fc3a70bff6b74cfa1aa03c95cdc1"
+    },
+    {
+      "id": "EX-004",
+      "source": "docs/EXECUTION.md",
+      "section": "Execution modes",
+      "file": "controlled.md",
+      "sha256": "e9b0bb9d691ed788ec571363610985dcbadbc84e4c2a7ce53972f6732ef6ce03"
+    },
+    {
+      "id": "EX-005",
+      "source": "docs/EXECUTION.md",
+      "section": "Execution modes",
+      "file": "controlled.md",
+      "sha256": "600a309b2cb9b21b9a0ff2a69aae18f0cef010c2d0abbf6c747c4c7e7acc035e"
+    },
+    {
+      "id": "EX-006",
+      "source": "docs/EXECUTION.md",
+      "section": "Execution modes",
+      "file": "core.md",
+      "sha256": "9f15c4a923d52e39d5f24721ac50f2a1c891144eacd7f132169c81dec2da838c"
+    },
+    {
+      "id": "EX-007",
+      "source": "docs/EXECUTION.md",
+      "section": "Execution modes",
+      "file": "e2e.md",
+      "sha256": "62293ecd9bd61db751630330ca0e1c8864e39bf03c8084501b871a1385a826c5"
+    },
+    {
+      "id": "EX-008",
+      "source": "docs/EXECUTION.md",
+      "section": "Execution modes",
+      "file": "review.md",
+      "sha256": "c3cb2ee249e911ef0a63a3e1851d15a172081518186c59640c0ba52505596ed9"
+    },
+    {
+      "id": "EX-009",
+      "source": "docs/EXECUTION.md",
+      "section": "Execution modes",
+      "file": "tests.md",
+      "sha256": "e80d977fe16a0a03bf87a930120a647ee393fbbd820e2f489419ad4224ff2ff3"
+    },
+    {
+      "id": "EX-010",
+      "source": "docs/EXECUTION.md",
+      "section": "Stops",
+      "file": "core.md",
+      "sha256": "60541b88f9a2cf409a7afee264ba53fca6db8de2b7f5f6d183511d9cbc36005d"
+    },
+    {
+      "id": "EX-011",
+      "source": "docs/EXECUTION.md",
+      "section": "Stops",
+      "file": "core.md",
+      "sha256": "c3819e1e8f38b39c0ca6acffa77ce0dde830a886aa7e66ad01a2b88d5dcb24e6"
+    },
+    {
+      "id": "EX-012",
+      "source": "docs/EXECUTION.md",
+      "section": "Board flow and queues",
+      "file": "board.md",
+      "sha256": "e4247a949af1506020bddeb7e5500c787274d9b0ae412af40c6d427cd6c94409"
+    },
+    {
+      "id": "EX-013",
+      "source": "docs/EXECUTION.md",
+      "section": "Board flow and queues",
+      "file": "board.md",
+      "sha256": "105fb43eb1f92c8cf4862765e6ca840655518f971d5da77c69ed9a33f421537f"
+    },
+    {
+      "id": "EX-014",
+      "source": "docs/EXECUTION.md",
+      "section": "Board flow and queues",
+      "file": "board.md",
+      "sha256": "0f34e5a3cd9e2217e5346676f37350b2dc24ad9885dba845740f90dfc811f9c4"
+    },
+    {
+      "id": "EX-015",
+      "source": "docs/EXECUTION.md",
+      "section": "Board flow and queues",
+      "file": "board.md",
+      "sha256": "a25cb22adcafc8bf7bcd8b6bda95d61ae0844d742acd8d0fde59bd9f66582c6d"
+    },
+    {
+      "id": "EX-016",
+      "source": "docs/EXECUTION.md",
+      "section": "Board flow and queues",
+      "file": "board.md",
+      "sha256": "525a850133f09469b15befdbe53d927b6e481336cc3b2d96f4f9ca704606c1f9"
+    },
+    {
+      "id": "EX-017",
+      "source": "docs/EXECUTION.md",
+      "section": "Board flow and queues",
+      "file": "board.md",
+      "sha256": "556edcbc529889d0542836f90c1074ba61ae91f208e9df6f540b6e31fbc24b82"
+    },
+    {
+      "id": "EX-018",
+      "source": "docs/EXECUTION.md",
+      "section": "Board flow and queues",
+      "file": "board.md",
+      "sha256": "e4f0d7ed792272d211af5c46fee98558d72561e2bf9518751ed60d806969bc70"
+    },
+    {
+      "id": "EX-019",
+      "source": "docs/EXECUTION.md",
+      "section": "Board flow and queues",
+      "file": "hold.md",
+      "sha256": "bfdfffe79a85ca4be6f638f2d0d11efdf782b768e17d771e7fa5234d73ab1d5b"
+    },
+    {
+      "id": "EX-020",
+      "source": "docs/EXECUTION.md",
+      "section": "Board flow and queues",
+      "file": "hold.md",
+      "sha256": "ad7e43afc6e625853f75abab0daedfef1c799b18fbe8cc460fb2c634740ebc30"
+    },
+    {
+      "id": "EX-021",
+      "source": "docs/EXECUTION.md",
+      "section": "Integrable unit and Git",
+      "file": "unit.md",
+      "sha256": "7af155615402ffd5f58f295fd8eaf16d1b5bcc4ccf87ad2ca2bb4253767e47b9"
+    },
+    {
+      "id": "EX-022",
+      "source": "docs/EXECUTION.md",
+      "section": "Integrable unit and Git",
+      "file": "unit.md",
+      "sha256": "eda13afe6e54e0221699b392724f2e3a42f949af53750f5db42f666447f80f7d"
+    },
+    {
+      "id": "EX-023",
+      "source": "docs/EXECUTION.md",
+      "section": "Integrable unit and Git",
+      "file": "unit.md",
+      "sha256": "a444d07b795d6d0ae354577f1a305c5b015b028d2c2e5f4f2e30719cf4c77bf7"
+    },
+    {
+      "id": "EX-024",
+      "source": "docs/EXECUTION.md",
+      "section": "Reuse the approved frontend in decomposition",
+      "file": "frontend-reuse.md",
+      "sha256": "dfbd4bdf1a6039f9c7dc965585ab944df67af38fec17b1e75ec3442d7bbd7adf"
+    },
+    {
+      "id": "EX-025",
+      "source": "docs/EXECUTION.md",
+      "section": "Reuse the approved frontend in decomposition",
+      "file": "frontend-reuse.md",
+      "sha256": "e61e3784ab98a605ccf41f02265f01b9cde7db11281ab5c7b872dca5173ff575"
+    },
+    {
+      "id": "EX-026",
+      "source": "docs/EXECUTION.md",
+      "section": "Reuse the approved frontend in decomposition",
+      "file": "frontend-reuse.md",
+      "sha256": "88fc23b98291392d30d54b5f9da59ff5a1c6fe2d715c6aed0dbac886b5aef2f6"
+    },
+    {
+      "id": "EX-027",
+      "source": "docs/EXECUTION.md",
+      "section": "Installation and bootstrap",
+      "file": "install.md",
+      "sha256": "100c94b1a425670810620508cf51ef7eceb0245806d5ebf0f46187a8da03d38b"
+    },
+    {
+      "id": "EX-028",
+      "source": "docs/EXECUTION.md",
+      "section": "Installation and bootstrap",
+      "file": "entry.md",
+      "sha256": "7b6fe29f615714d61cb973fc01e43d46a8e0480eb31c0c0035764c277b1ecf4e"
+    },
+    {
+      "id": "EX-029",
+      "source": "docs/EXECUTION.md",
+      "section": "Installation and bootstrap",
+      "file": "install.md",
+      "sha256": "48355dbdf214cc277e28f0e1e10a7f4f4b7db8f43028e8c12a444809087a0953"
+    },
+    {
+      "id": "EX-030",
+      "source": "docs/EXECUTION.md",
+      "section": "Identity and requirements",
+      "file": "identity.md",
+      "sha256": "bd42572997c7117d94791ef622146ee1534e767c3df94594ecb081534908941f"
+    },
+    {
+      "id": "EX-031",
+      "source": "docs/EXECUTION.md",
+      "section": "Identity and requirements",
+      "file": "identity.md",
+      "sha256": "e31de2563b4aa61a0d4c513b43395f671e74d826314c52e122287673dd3a7c61"
+    },
+    {
+      "id": "EX-032",
+      "source": "docs/EXECUTION.md",
+      "section": "Identity and requirements",
+      "file": "frontend.md",
+      "sha256": "da408208991a6618b34788457cdac051d2640acaff2fe1c7740073a9aa81e44e"
+    },
+    {
+      "id": "EX-033",
+      "source": "docs/EXECUTION.md",
+      "section": "Single checkpoint",
+      "file": "checkpoint.md",
+      "sha256": "6c29a17d6ec0b3bcc593f24c3a3266757e2d57991fba2834b06f9f1f308e388a"
+    },
+    {
+      "id": "EX-034",
+      "source": "docs/EXECUTION.md",
+      "section": "Single checkpoint",
+      "file": "checkpoint.md",
+      "sha256": "dab9cd20efc0d933f945e215085ea55ff7405899ff14f5075f75472a0fcffe89"
+    },
+    {
+      "id": "EX-035",
+      "source": "docs/EXECUTION.md",
+      "section": "Parent acceptance with independent deliveries",
+      "file": "aggregate.md",
+      "sha256": "e7c09e8c68de8bb9d5ce777d66a39c05711bcb18016bbbdc251fb4d60e85b438"
+    },
+    {
+      "id": "EX-036",
+      "source": "docs/EXECUTION.md",
+      "section": "Parent acceptance with independent deliveries",
+      "file": "aggregate.md",
+      "sha256": "1206252c3ac1621faaecc0b964c88fceea03bd0ae9e6d724131df58f1ae7fbc7"
+    },
+    {
+      "id": "EX-037",
+      "source": "docs/EXECUTION.md",
+      "section": "Parent acceptance with independent deliveries",
+      "file": "aggregate.md",
+      "sha256": "4f60badfe235abef7c7655fe4df99efcff8ac514ed0aae56cf72839943898a70"
+    },
+    {
+      "id": "EX-038",
+      "source": "docs/EXECUTION.md",
+      "section": "Entry and recovery",
+      "file": "entry.md",
+      "sha256": "cbeb4d17bccd707a0677a9d10236a13495aee33a7c30ed38ab7512181e8f6132"
+    },
+    {
+      "id": "EX-039",
+      "source": "docs/EXECUTION.md",
+      "section": "Entry and recovery",
+      "file": "entry.md",
+      "sha256": "9888153da87aa242ccf764424a649f6b2ffebdd45b6e6c9754368da02222dbfb"
+    },
+    {
+      "id": "EX-040",
+      "source": "docs/EXECUTION.md",
+      "section": "Entry and recovery",
+      "file": "entry.md",
+      "sha256": "d2bc799afc74c883db2195d5bd94f90b4730e667edf7cf82bd545dd9d90bfce3"
+    },
+    {
+      "id": "EX-041",
+      "source": "docs/EXECUTION.md",
+      "section": "Entry and recovery",
+      "file": "entry.md",
+      "sha256": "d5fc8b55742240252a7afe2068bbe241abf3218e492f22def2002c00f88c7f25"
+    },
+    {
+      "id": "EX-042",
+      "source": "docs/EXECUTION.md",
+      "section": "Entry and recovery",
+      "file": "entry.md",
+      "sha256": "e3814be3ac1671b08fd03e35af0392ce27057d8a6cc82c093c116404c4c82b9e"
+    },
+    {
+      "id": "EX-043",
+      "source": "docs/EXECUTION.md",
+      "section": "Entry and recovery",
+      "file": "entry.md",
+      "sha256": "36de5a97c17d1481f800f09608fff5a5fbbe2b5e6030e4896c4a4528a029650e"
+    },
+    {
+      "id": "EX-044",
+      "source": "docs/EXECUTION.md",
+      "section": "Entry and recovery",
+      "file": "controlled.md",
+      "sha256": "6211200af093b332b628c2167962316d63726e2f990cd89f23c89e6e1a7b6ae8"
+    },
+    {
+      "id": "EX-045",
+      "source": "docs/EXECUTION.md",
+      "section": "Stage closure and persistence (single contract)",
+      "file": "closure.md",
+      "sha256": "fa730b3a7a23c47a6d637b35e5097edf4a26503b9d2cc07d443b7eea39adc18b"
+    },
+    {
+      "id": "EX-046",
+      "source": "docs/EXECUTION.md",
+      "section": "Stage closure and persistence (single contract)",
+      "file": "closure.md",
+      "sha256": "fea8270aa182845a0fef977a27cb4e3dda50001e3912e8952b79f4b241bcfdd0"
+    },
+    {
+      "id": "EX-047",
+      "source": "docs/EXECUTION.md",
+      "section": "Stage closure and persistence (single contract)",
+      "file": "closure.md",
+      "sha256": "faa6db3c94d1df417688249a5bd75da28cc62ff3c33195d11f72e23315df84d8"
+    },
+    {
+      "id": "EX-048",
+      "source": "docs/EXECUTION.md",
+      "section": "Stage closure and persistence (single contract)",
+      "file": "closure.md",
+      "sha256": "94b9cf08b5087538564d5ef562f2948265b45ddd1f71b33ae64e4610e8636288"
+    },
+    {
+      "id": "EX-049",
+      "source": "docs/EXECUTION.md",
+      "section": "Stage closure and persistence (single contract)",
+      "file": "closure.md",
+      "sha256": "3d2c70187a7662a95067c62b91b1d7e19b8bb13be4c8d50c3039396aadd8c61f"
+    },
+    {
+      "id": "EX-050",
+      "source": "docs/EXECUTION.md",
+      "section": "Stage closure and persistence (single contract)",
+      "file": "closure.md",
+      "sha256": "dcb32ab43d16be83143f4f98808da762d42e486e98d04dd36baf01b3eacf12b6"
+    },
+    {
+      "id": "EX-051",
+      "source": "docs/EXECUTION.md",
+      "section": "Stage closure and persistence (single contract)",
+      "file": "reference/code-contracts.md",
+      "sha256": "967c8a2656c84e30dfbd3e17b89f6ec6f4135cc76fada51d1b4fdca6e80d798f",
+      "enforced_by": "tools/close.mjs (closeStage, gitAdapter)"
+    },
+    {
+      "id": "EX-052",
+      "source": "docs/EXECUTION.md",
+      "section": "Limits and repetition",
+      "file": "correction.md",
+      "sha256": "6bf3d79c8757ec8355c263b5be65663408ddcb8dcbc2848c418d912942244232"
+    },
+    {
+      "id": "EX-053",
+      "source": "docs/EXECUTION.md",
+      "section": "Autonomous correction of technical blockers",
+      "file": "correction.md",
+      "sha256": "f44a4177859ac808dfcbb97af376f3dc0388583e0f073a73939b959ba67c1be9"
+    },
+    {
+      "id": "EX-054",
+      "source": "docs/EXECUTION.md",
+      "section": "Autonomous correction of technical blockers",
+      "file": "correction.md",
+      "sha256": "e132f5696045c1cda1b001ca91be47c1b70e423fabcd37849b93f7f9b887c883"
+    },
+    {
+      "id": "EX-055",
+      "source": "docs/EXECUTION.md",
+      "section": "Preexisting debt (D-50, D-51)",
+      "file": "correction.md",
+      "sha256": "70f3cce5b41aab185f28eb6caca7940781348abe195f86b6964617f2c9b6a530"
+    },
+    {
+      "id": "EX-056",
+      "source": "docs/EXECUTION.md",
+      "section": "Evidence",
+      "file": "evidence.md",
+      "sha256": "e6ec2a0c69352806a15f1108356d0916947300c5341c0d9b40f53f82bb826a34"
+    },
+    {
+      "id": "EX-057",
+      "source": "docs/EXECUTION.md",
+      "section": "Evidence",
+      "file": "evidence.md",
+      "sha256": "2fa430c6db30e008b3ab3ff2db8b4dbf0a52df54bb76993ab658af8217d6e034"
+    },
+    {
+      "id": "EX-058",
+      "source": "docs/EXECUTION.md",
+      "section": "Evidence",
+      "file": "publish.md",
+      "sha256": "2b7a1d391cfd40dd694edf9803a62e6dd62838fa6e902a7368edcf6141d80b6c"
+    },
+    {
+      "id": "EX-059",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "tests.md",
+      "sha256": "a34dc779d868ff034029c175f48ff81bf66ee0fa791073ccc49cf27e3a3183dd"
+    },
+    {
+      "id": "EX-060",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "tests.md",
+      "sha256": "6c5e15fc58d4597debdf37d390c0899cf38ae4225bd21b800697ee5ea4c16602"
+    },
+    {
+      "id": "EX-061",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "reference/code-contracts.md",
+      "sha256": "5fa1d071ffc46c7216960f4c7374543cdeee16a68c8eb643a5792d40a4556412",
+      "enforced_by": "tools/gates.mjs, tools/test-run.mjs, tools/executor.mjs"
+    },
+    {
+      "id": "EX-062",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "reference/code-contracts.md",
+      "sha256": "0f11f094dfe289c1c7bd4243ee9a48a9e9754285688cce1af8e2d3b29606f2b7",
+      "enforced_by": "tools/gates.mjs, tools/test-run.mjs, tools/executor.mjs"
+    },
+    {
+      "id": "EX-063",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "reference/code-contracts.md",
+      "sha256": "8067a42bfea1cc00e498435d33d3755a8fae85e3a6c2cc577605340dacb0be64",
+      "enforced_by": "tools/gates.mjs, tools/test-run.mjs, tools/executor.mjs"
+    },
+    {
+      "id": "EX-064",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "reference/code-contracts.md",
+      "sha256": "14841340ec1c303990dc96d7814b492b6537248a6cc65014fa1b8e06c0d4d099",
+      "enforced_by": "tools/gates.mjs, tools/test-run.mjs, tools/executor.mjs"
+    },
+    {
+      "id": "EX-065",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "reference/code-contracts.md",
+      "sha256": "ac286ce8c358279626b68358e1063fe7f2d06bb68a8f3dc746176d7ad115eba3",
+      "enforced_by": "tools/gates.mjs, tools/test-run.mjs, tools/executor.mjs"
+    },
+    {
+      "id": "EX-066",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "reference/code-contracts.md",
+      "sha256": "d48c3a0615df93ed1806d39701db6987a70c5ecfe87e7a8bd179986358370c7d",
+      "enforced_by": "tools/gates.mjs, tools/test-run.mjs, tools/executor.mjs"
+    },
+    {
+      "id": "EX-067",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "reference/code-contracts.md",
+      "sha256": "79f47bc29d81ddb0dd7bef5f23b86653a65057aa4791bb02045d233f9b472241",
+      "enforced_by": "tools/gates.mjs, tools/test-run.mjs, tools/executor.mjs"
+    },
+    {
+      "id": "EX-068",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "reference/code-contracts.md",
+      "sha256": "543d7e69180ac10ebd099fd110616c73632c0fc4d44e4fef4671785a648c1503",
+      "enforced_by": "tools/gates.mjs, tools/test-run.mjs, tools/executor.mjs"
+    },
+    {
+      "id": "EX-069",
+      "source": "docs/EXECUTION.md",
+      "section": "Quality and tests",
+      "file": "review.md",
+      "sha256": "965555a05edd4d72429b9322b6c838d409b5ec5f822c56b053b2b8441c6f4bcd"
+    },
+    {
+      "id": "EX-070",
+      "source": "docs/EXECUTION.md",
+      "section": "Publication and security",
+      "file": "publish.md",
+      "sha256": "1199e633cb838f9b31b048e929531a5a3813f26f4a8328e24b6c839ff5d97959"
+    },
+    {
+      "id": "EX-071",
+      "source": "docs/EXECUTION.md",
+      "section": "Publication and security",
+      "file": "publish.md",
+      "sha256": "6806dfb11a82750050bfa1288b2d4af0d83bf2591ecec89909324cdf3489f850"
+    },
+    {
+      "id": "EX-072",
+      "source": "docs/EXECUTION.md",
+      "section": "Publication and security",
+      "file": "publish.md",
+      "sha256": "df3f462220edf7c7ad39bc2104948c1b1a51eb4737b77a5c4e97c74c0e9e1e54"
+    },
+    {
+      "id": "EX-073",
+      "source": "docs/EXECUTION.md",
+      "section": "Publication and security",
+      "file": "publish.md",
+      "sha256": "9167ddebd5988f0369397043d36be8250bd2cf1b8ab429af3be464ea69a860ab"
+    },
+    {
+      "id": "EX-074",
+      "source": "docs/EXECUTION.md",
+      "section": "Measurement and implementation limits",
+      "file": "publish.md",
+      "sha256": "48307f3092d06bda4d98df04d3b9977a91909c31455c6aaf6ef69cc365be80c8"
+    },
+    {
+      "id": "EX-075",
+      "source": "docs/EXECUTION.md",
+      "section": "Measurement and implementation limits",
+      "file": "controlled.md",
+      "sha256": "2086bb4c8aee976db2f464ef1d7773c7b04277344dbcf73be99249d819f2c6fa"
+    },
+    {
+      "id": "EX-076",
+      "source": "docs/EXECUTION.md",
+      "section": "Measurement and implementation limits",
+      "file": "controlled.md",
+      "sha256": "ca372ac7d7aa8ca1dd78991da514d52a40cc536f97620b04e34dbc846deb80bb"
+    },
+    {
+      "id": "EX-077",
+      "source": "docs/EXECUTION.md",
+      "section": "Accumulated publication scope",
+      "file": "publish.md",
+      "sha256": "f57a86eeb78d2a4905d59f75fa2251ef1fa051a1b55cf700a847f6a89a014b6e"
+    },
+    {
+      "id": "EX-078",
+      "source": "docs/EXECUTION.md",
+      "section": "Accumulated publication scope",
+      "file": "publish.md",
+      "sha256": "f7620c6be3d77398d673692f4f4ea591fd1117e6f94151231d7bade2994f7faf"
+    },
+    {
+      "id": "ACC-001",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "preamble",
+      "file": "criteria.md",
+      "sha256": "5ab39bc33d51fcf7d67d55cfabbc1b89b1117b65183602876463ec234585b928"
+    },
+    {
+      "id": "ACC-002",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "1. Source of truth",
+      "file": "criteria.md",
+      "sha256": "4f2155c692de4397e1f5390393244d648fd7d094d38558c6d243d8211bb745f5"
+    },
+    {
+      "id": "ACC-003",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "2. Acceptance criterion",
+      "file": "criteria.md",
+      "sha256": "4a8ce6b69d6d3b75f59487d002142765bfb418934fe6ca806df18b70b1e61dc2"
+    },
+    {
+      "id": "ACC-004",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "2. Acceptance criterion",
+      "file": "criteria.md",
+      "sha256": "b5f253cde18cc090e62457af2e9931b9e7755cfad076b96532bbb2bc4b89eb27"
+    },
+    {
+      "id": "ACC-005",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "2. Acceptance criterion",
+      "file": "criteria.md",
+      "sha256": "464f9ea0f41b5e749b6829dd82e5fca7d63c46b5626673c4989ad8f0cc952a27"
+    },
+    {
+      "id": "ACC-006",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "2. Acceptance criterion",
+      "file": "criteria.md",
+      "sha256": "781f927f87b0e0c83940f0c14fa99b5b7547b302722cf6a59c2b481c741c9be1"
+    },
+    {
+      "id": "ACC-007",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "2. Acceptance criterion",
+      "file": "criteria.md",
+      "sha256": "427232c089948a3b6b491bdd09bc822df3ab1258b26a56a0a4d7e06703a0db01"
+    },
+    {
+      "id": "ACC-008",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "2. Acceptance criterion",
+      "file": "criteria.md",
+      "sha256": "9d28cdd4839d03af889997b0189a5a974f12416f88b07f1e391ba8bf8a2d6172"
+    },
+    {
+      "id": "ACC-009",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "2. Acceptance criterion",
+      "file": "criteria.md",
+      "sha256": "aa5f72d3ac127d58c28ec7e0f5e87374917ef41d7ffd6c6c64866890902c4b5a"
+    },
+    {
+      "id": "ACC-010",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "3. Lifecycle",
+      "file": "criteria.md",
+      "sha256": "8e09499e89d6f6f2276e27e0c1207aeea91d2a7a1ca88cc14e57b93fbdb58d42"
+    },
+    {
+      "id": "ACC-011",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "7168dc3b6c1b12a1bb12727cf287904d46221ad832588d323f9cfc3f86d7cd91"
+    },
+    {
+      "id": "ACC-012",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "4435d7b564816a734189277a612928ee42972a7b5edaa959e7327b5c11ce5d0e"
+    },
+    {
+      "id": "ACC-013",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "5017a609b2563339cef6fb036b7e3ebf45d1e9b8804e31ecf5613469eb674515"
+    },
+    {
+      "id": "ACC-014",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "1b5cf4315e9b9ce3bb9e2b6f05ea805cee6019ac1db7b8c90d342299b5f52187"
+    },
+    {
+      "id": "ACC-015",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "45c05178ab1df7666c98f20061782100512a83424fcfb2ecedf149f81fb1e7af"
+    },
+    {
+      "id": "ACC-016",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "f8a812f6c793776157873502e911d9e7db0df13590ac5c8d8636308346037196"
+    },
+    {
+      "id": "ACC-017",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "01628a0ce340959ed124f1bb1acc91ca9f12a0e728541a27cf9b32d393c414f3"
+    },
+    {
+      "id": "ACC-018",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "a2cb533fcdc3f6a1550a330abde579bd9eb5a9cbf8df1afe2eef42d5495b65cf"
+    },
+    {
+      "id": "ACC-019",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "e5165834b51e38ec7e76a3d388b5389c6c45397fadcaebc73d11d321a1fdb542"
+    },
+    {
+      "id": "ACC-020",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "45485d4d8a0f4c27bacf23f9b88dcca41fa48cd226fc23c09d128a614950baec"
+    },
+    {
+      "id": "ACC-021",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "f8e7beab52309b8bcf00ee7c14aa5dbacd1629e86a041c148287441c917135c7"
+    },
+    {
+      "id": "ACC-022",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "4. Coverage matrix",
+      "file": "coverage.md",
+      "sha256": "7b1f585ab116eecc5c8c860f3b394e92b4b7d984cfbb6c0b0936c3ad9b74a2ef"
+    },
+    {
+      "id": "ACC-023",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "5. Global × project boundary",
+      "file": "boundaries.md",
+      "sha256": "2440823ae31ad9ed8dba4fe7815221e75880977fba6f2c733500425c4850d55f"
+    },
+    {
+      "id": "ACC-024",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "6. Prior material",
+      "file": "criteria.md",
+      "sha256": "596fc16eb1faeea505dd61cd51e3716f51bc8f00f0e5f8b1aa699a9dc366b325"
+    },
+    {
+      "id": "ACC-025",
+      "source": "docs/ACCEPTANCE-CRITERIA.md",
+      "section": "7. Review and distribution",
+      "file": "criteria.md",
+      "sha256": "6420e12cec554dfc4e2ec053fc5d09466c2e4f6487d67ffd3e5d392eecf04928"
+    },
+    {
+      "id": "VIS-001",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "preamble",
+      "file": "visual.md",
+      "sha256": "4b8bcc77117395ca6d2f2d3268618b4040eddbd49501341e87a31476cee9e7ae"
+    },
+    {
+      "id": "VIS-002",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "preamble",
+      "file": "visual.md",
+      "sha256": "54e2192b1cfb4d9fbe778f41d489b9d823c13c60e1b07df51497977059d1d6f0"
+    },
+    {
+      "id": "VIS-003",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "1. Global × project boundary",
+      "file": "boundaries.md",
+      "sha256": "448324ba5910eae82959927e625c3a57793af4804c1f66cf0e8f32f36fe9e223"
+    },
+    {
+      "id": "VIS-004",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "1. Global × project boundary",
+      "file": "boundaries.md",
+      "sha256": "d3b34a2ecf909d27a6b1b86d03210c2919fecc2fd3699137d35cd436eeba25d5"
+    },
+    {
+      "id": "VIS-005",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "2. When it applies",
+      "file": "visual-scope.md",
+      "sha256": "4db09bafb5513e8e65caec3546eb76e112111020b2535f85d8e2bb8260a04fec"
+    },
+    {
+      "id": "VIS-006",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "2. When it applies",
+      "file": "visual-scope.md",
+      "sha256": "76bdc3c3569feaab47a642e94f450b43df57cbd164b0847662b8e0ba1ae5f34c"
+    },
+    {
+      "id": "VIS-007",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "2. When it applies",
+      "file": "visual-scope.md",
+      "sha256": "c582feaf80d4f242b296908f1be19fc4814f42d692fca87e10cac184079ed952"
+    },
+    {
+      "id": "VIS-008",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "visual.md",
+      "sha256": "b9881ad1b8981c9ba2854152aff3fa0a45b04d7d1e3a732020b1c2255b4718a4"
+    },
+    {
+      "id": "VIS-009",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "visual.md",
+      "sha256": "b5122bcc6b88c4630fd853735515e2a43bbc68726dec92c18ab4c5ad59700e80"
+    },
+    {
+      "id": "VIS-010",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "visual.md",
+      "sha256": "2e5499f83fc82193bdc4bfd0079318c92751125c972318acc3e67af8b386ad05"
+    },
+    {
+      "id": "VIS-011",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "visual.md",
+      "sha256": "bf64286cd64288499d2cd7ff5dc8852c9f6c5be0167922e77b0fadd3c98815e9"
+    },
+    {
+      "id": "VIS-012",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "visual.md",
+      "sha256": "49e65c0eeac4ef825b593a442087d922b404a38b211ba50dcad98bf8fa1dcdf1"
+    },
+    {
+      "id": "VIS-013",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "visual.md",
+      "sha256": "d83ade5be8529374d49d2d5b77facdd96d2a1b0ffb5da7569b643a2a41796796"
+    },
+    {
+      "id": "VIS-014",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "visual.md",
+      "sha256": "7c1446b3633b67f2dbb17a28bd0cb3769382a52bd18c724c0a130f5825f04422"
+    },
+    {
+      "id": "VIS-015",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "visual.md",
+      "sha256": "67dc4c97ad737bd549e189d526127640a7c0b575910be8d615d3990f184f6f1c"
+    },
+    {
+      "id": "VIS-016",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "readiness.md",
+      "sha256": "01be836e7120be7ecbefecca3cdf49cd667977981d797b80aa83bbdf73cf0777"
+    },
+    {
+      "id": "VIS-017",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "3. Flow in Analysis (card with visual impact)",
+      "file": "visual.md",
+      "sha256": "eb93bb75e1b15a1ce273ee9d2fbde61403f97cc745fc0556f86e65204631fdb5"
+    },
+    {
+      "id": "VIS-018",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "4. Scope of the mocked frontend",
+      "file": "visual.md",
+      "sha256": "306ee5cd2514d66ac2d6cd4174e17eb9d89dc2d933abeee9ecd44caf181d54f3"
+    },
+    {
+      "id": "VIS-019",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "4. Scope of the mocked frontend",
+      "file": "visual.md",
+      "sha256": "3f82bf5324bfcd9dc6ea59820d5b9114bbaff4cd097220edf33a5eb5d955def2"
+    },
+    {
+      "id": "VIS-020",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "5. Provisional contracts",
+      "file": "visual.md",
+      "sha256": "e52c16874f8e2760f43ae0b20d513bff994af46c06ee15ffc098f1d4b73f824e"
+    },
+    {
+      "id": "VIS-021",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "5. Provisional contracts",
+      "file": "visual.md",
+      "sha256": "f7b3aa8d49ae09e7b7cc6c3cbb138a1083e19b2ae7c6b935561f7f60a1b47285"
+    },
+    {
+      "id": "VIS-022",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "5. Provisional contracts",
+      "file": "visual.md",
+      "sha256": "48a0630d29a82ad57a38e6028e68f79e05f34eba4e717f3f262298fc41ff6103"
+    },
+    {
+      "id": "VIS-023",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "5. Provisional contracts",
+      "file": "visual.md",
+      "sha256": "cb6cf9b11869d0041d4d0565e2819490d8789c22a1b2083fbac07cfdcf2a29ec"
+    },
+    {
+      "id": "VIS-024",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "5. Provisional contracts",
+      "file": "planning.md",
+      "sha256": "a276bada61daf6829529edadf859a8d92c8c8a36ac6452522a57baf0d79ad2e9"
+    },
+    {
+      "id": "VIS-025",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "5. Provisional contracts",
+      "file": "visual.md",
+      "sha256": "1ab4901af83aa419d4ad3ff08deb41a9b11ada30debd1cbfb6b5bf09ffdef6b0"
+    },
+    {
+      "id": "VIS-026",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "5a. Requirements and acceptance criteria",
+      "file": "visual.md",
+      "sha256": "7b0d165f83af159697141e26ea0be562a3f1a5362ee7ebe762974bfcd056e61f"
+    },
+    {
+      "id": "VIS-027",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "6. Gates and responsibilities",
+      "file": "visual.md",
+      "sha256": "2c77bcfb13012299cbf44c3bba3886cfbd65c10e4a2106e8f8be92e5974ddae0"
+    },
+    {
+      "id": "VIS-028",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "6. Gates and responsibilities",
+      "file": "visual.md",
+      "sha256": "dc0db7b2b595b9c837275a73912389182cda97ee271697fdd5c9ec4c92ee95a5"
+    },
+    {
+      "id": "VIS-029",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "6. Gates and responsibilities",
+      "file": "visual.md",
+      "sha256": "de0b435229453af147954c42ab522dc137ede973a0f7ed78cea4273b2a6c8dc2"
+    },
+    {
+      "id": "VIS-030",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "6. Gates and responsibilities",
+      "file": "visual.md",
+      "sha256": "832b1c9466bfcb38240fbdca0b7aacc27c908b4b5cf44661dfd43b4c0cfd2499"
+    },
+    {
+      "id": "VIS-031",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "6. Gates and responsibilities",
+      "file": "visual.md",
+      "sha256": "ecb34aba8a07eb3ba5f86215669ea5a81f41f0915ceedf56da7a98046c40159d"
+    },
+    {
+      "id": "VIS-032",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "7. Branch, record and continuity",
+      "file": "visual.md",
+      "sha256": "ec05f56011c2f5f03c63d04690a7a6822c3d4f876ebe780882408af704ec8c7f"
+    },
+    {
+      "id": "VIS-033",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "7. Branch, record and continuity",
+      "file": "visual.md",
+      "sha256": "2eab30e98f5a8a785507b80fdc544e20e38959dc7a02b58118914e927e93d861"
+    },
+    {
+      "id": "VIS-034",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "7. Branch, record and continuity",
+      "file": "visual-continuity.md",
+      "sha256": "37aab4addcd506320a4e0aa4f313472e0d5157a22e67b3d71def2e7d48a005f2"
+    },
+    {
+      "id": "VIS-035",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "8. Development and reapproval",
+      "file": "planning.md",
+      "sha256": "e43b336e68c40b02d13bd2464de29746c54cb4d8dff8e185ebd8a3e3cd4e596b"
+    },
+    {
+      "id": "VIS-036",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "8. Development and reapproval",
+      "file": "visual-continuity.md",
+      "sha256": "91426f005557240f19290f5b4a8fc42e7ac8e2e31f5d4947f928eb8f3440f06d"
+    },
+    {
+      "id": "VIS-037",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "9. Gates and technical approvals",
+      "file": "visual.md",
+      "sha256": "4f58ea0c619d17ebdeb6e35c91878e3ac44186b95fe2807ffc81e0841ac0aef1"
+    },
+    {
+      "id": "VIS-038",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "10. Decomposition and integration",
+      "file": "frontend-reuse.md",
+      "sha256": "2936163bdc3f9fb6f8fb88afcf811d9fae8c1acea513c01e951bb9593e8c79e8"
+    },
+    {
+      "id": "VIS-039",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "11. Design System",
+      "file": "visual.md",
+      "sha256": "be7deaaea6ed036e5e5c613caf3d6b08e9b129ff4f42d77d9a55998c2af0a55e"
+    },
+    {
+      "id": "VIS-040",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "12. Ready and Done",
+      "file": "readiness.md",
+      "sha256": "5c7db8c6a76a8ddf6444b409e46e484fd6a9bc8f7610faa157b544e0277c22c7"
+    },
+    {
+      "id": "VIS-041",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "12. Ready and Done",
+      "file": "review.md",
+      "sha256": "5d9378b2bc66f11ddedde1abd0abed835dd5dbe7b34c989ffbd111dc0ed11a6a"
+    },
+    {
+      "id": "VIS-042",
+      "source": "docs/VISUAL-APPROVAL.md",
+      "section": "13. What this norm does not guarantee",
+      "file": "boundaries.md",
+      "sha256": "dc7efa805ad34bf544a6ac031a3b861af58bba6e069babbd8d0472065cedbc94"
+    }
+  ]
+}

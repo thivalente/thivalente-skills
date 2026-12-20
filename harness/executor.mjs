@@ -13,8 +13,9 @@
 // Residual limit (not removable without an OS hook): a descendant that is born and dies between two queries is never seen; and a grandchild
 // created after the last query whose intermediate died before the next query has no traceable parent and escapes
 // (neither tree nor leftovers show it). A dead parent is never followed via a stale ppid (reused-pid risk).
-import { spawn, execFile } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { spawn, spawnSync, execFile } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, readlinkSync, statSync } from 'node:fs';
+import { constants as osConstants } from 'node:os';
 import { join, dirname, resolve as resolvePath, extname, isAbsolute, basename } from 'node:path';
 
 const WIN = process.platform === 'win32';
@@ -44,11 +45,12 @@ async function snapshot() {
       if (m) map.set(+m[1], { pid: +m[1], ppid: +m[2], startMs: +m[3] });
     }
   } else {
-    const r = await capture('ps', ['-A', '-o', 'pid=,ppid=,lstart=']);
+    // A zombie (stat Z) is dead: it holds no resources and only waits for its parent to reap it, so it is not listed.
+    const r = await capture('ps', ['-A', '-o', 'pid=,ppid=,stat=,lstart=']);
     for (const line of r.stdout.split(/\r?\n/)) {
-      const m = /^\s*(\d+)\s+(\d+)\s+(.+)$/.exec(line);
-      const startMs = m ? Date.parse(m[3]) : NaN;
-      if (m && Number.isFinite(startMs)) map.set(+m[1], { pid: +m[1], ppid: +m[2], startMs });
+      const m = /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(.+)$/.exec(line);
+      const startMs = m ? Date.parse(m[4]) : NaN;
+      if (m && !m[3].startsWith('Z') && Number.isFinite(startMs)) map.set(+m[1], { pid: +m[1], ppid: +m[2], startMs });
     }
   }
   return map;
@@ -299,10 +301,196 @@ export function resolveCommand(command, { env = process.env, platform = process.
   return null;
 }
 
+// ---- Containment (H-011): every process a contained run starts dies with the run, even if the Harness itself is interrupted.
+// Windows: a PowerShell launcher creates a Job Object with KILL_ON_JOB_CLOSE, starts the command SUSPENDED inside it and
+// resumes it; when the command exits, the run is killed, or the Harness process dies, the launcher exits, its job handle closes and
+// Windows kills every process left in the job, detached grandchildren included. Processes cannot break away (no BREAKAWAY_OK).
+// POSIX: the command leads its own process group (detached) and a small sentinel kills that group if the Harness dies abruptly.
+// In both, SIGINT/SIGTERM/SIGHUP (and SIGBREAK on Windows) and process exit kill every active contained run before the Harness ends.
+const CONTAINMENT_FAILED = 'HARNESS_CONTAINMENT_FAILED';
+const CONTAINMENT_EXIT = 125;
+const JOB_LAUNCHER = `
+$ErrorActionPreference='Stop'
+Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class HarnessJob {
+  [StructLayout(LayoutKind.Sequential)] struct Basic { public long a, b; public uint LimitFlags; public UIntPtr c, d; public uint e; public UIntPtr f; public uint g, h; }
+  [StructLayout(LayoutKind.Sequential)] struct Io { public ulong a, b, c, d, e, f; }
+  [StructLayout(LayoutKind.Sequential)] struct Ext { public Basic Basic; public Io Io; public UIntPtr a, b, c, d; }
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] struct Si { public int cb; public string r, desk, title; public int x, y, w, h, cx, cy, fill, flags; public short show, r2; public IntPtr r3, hIn, hOut, hErr; }
+  [StructLayout(LayoutKind.Sequential)] struct Pi { public IntPtr hProcess, hThread; public int pid, tid; }
+  [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)] static extern IntPtr CreateJobObjectW(IntPtr a, string n);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool SetInformationJobObject(IntPtr j, int c, ref Ext i, uint l);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool AssignProcessToJobObject(IntPtr j, IntPtr p);
+  [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool CreateProcessW(string app, StringBuilder cmd, IntPtr pa, IntPtr ta, bool inherit, uint flags, IntPtr env, string cwd, ref Si si, out Pi pi);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern uint ResumeThread(IntPtr t);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool TerminateProcess(IntPtr p, uint c);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr GetStdHandle(int n);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr OpenProcess(uint a, bool i, int pid);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern uint WaitForMultipleObjects(uint n, IntPtr[] h, bool all, uint ms);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr p, out uint c);
+  static int Fail(string step) { int e = Marshal.GetLastWin32Error(); Console.Error.WriteLine("${CONTAINMENT_FAILED} " + step + " " + e); return ${CONTAINMENT_EXIT}; }
+  public static int Run(string app, string cmd, int parent) {
+    IntPtr job = CreateJobObjectW(IntPtr.Zero, null);
+    if (job == IntPtr.Zero) return Fail("job");
+    Ext ext = new Ext(); ext.Basic.LimitFlags = 0x2000;
+    if (!SetInformationJobObject(job, 9, ref ext, (uint)Marshal.SizeOf(typeof(Ext)))) return Fail("limit");
+    IntPtr owner = OpenProcess(0x00100000, false, parent);
+    if (owner == IntPtr.Zero) return Fail("parent");
+    Si si = new Si(); si.cb = Marshal.SizeOf(typeof(Si)); si.flags = 0x100;
+    si.hIn = GetStdHandle(-10); si.hOut = GetStdHandle(-11); si.hErr = GetStdHandle(-12);
+    Pi pi;
+    if (!CreateProcessW(app, new StringBuilder(cmd), IntPtr.Zero, IntPtr.Zero, true, 0x4, IntPtr.Zero, null, ref si, out pi)) return Fail("spawn");
+    if (!AssignProcessToJobObject(job, pi.hProcess)) { int f = Fail("assign"); TerminateProcess(pi.hProcess, 1); return f; }
+    ResumeThread(pi.hThread);
+    uint w = WaitForMultipleObjects(2, new IntPtr[] { pi.hProcess, owner }, false, 0xFFFFFFFF);
+    if (w != 0) return 1;
+    uint code; GetExitCodeProcess(pi.hProcess, out code); return unchecked((int)code);
+  }
+}
+'@
+$app=$env:HARNESS_JOB_APP; $cmd=$env:HARNESS_JOB_CMD; $owner=[int]$env:HARNESS_JOB_PARENT
+foreach ($n in 'HARNESS_JOB_APP','HARNESS_JOB_CMD','HARNESS_JOB_PARENT') { [Environment]::SetEnvironmentVariable($n, $null) }
+[Environment]::Exit([HarnessJob]::Run($app, $cmd, $owner))
+`;
+const JOB_LAUNCHER_B64 = Buffer.from(JOB_LAUNCHER, 'utf16le').toString('base64');
+
+// One argument quoted as the Microsoft C runtime parses it (the same rule libuv applies when Node spawns on Windows).
+export function quoteWindowsArg(arg) {
+  const s = String(arg);
+  if (s === '') return '""';
+  if (!/[\s"]/.test(s)) return s;
+  let out = '"';
+  let slashes = 0;
+  for (const ch of s) {
+    if (ch === '\\') { slashes++; continue; }
+    out += ch === '"' ? '\\'.repeat(slashes * 2 + 1) + '"' : '\\'.repeat(slashes) + ch;
+    slashes = 0;
+  }
+  return `${out}${'\\'.repeat(slashes * 2)}"`;
+}
+
+// POSIX sentinel: kills the run's process group when its stdin closes without "done" (the Harness died without cleaning up).
+const SENTINEL = `const g=Number(process.argv[1]);let done=false;process.stdin.on('data',d=>{if(String(d).includes('done'))done=true;});process.stdin.on('close',()=>{if(!done){try{process.kill(-g,'SIGKILL');}catch{}}process.exit(0);});process.stdin.resume();`;
+
+const activeRuns = new Map(); // run id -> synchronous killer of its whole tree
+let nextRunId = 0;
+const STOP_SIGNALS = WIN ? ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
+function killActiveRunsSync() {
+  for (const kill of activeRuns.values()) { try { kill(); } catch { /* best effort, the job/sentinel still applies */ } }
+  activeRuns.clear();
+}
+function onStopSignal(sig) {
+  killActiveRunsSync();
+  setStopHandlers(false);
+  if (process.listenerCount(sig) === 0) process.exit(128 + (osConstants.signals[sig] ?? 2));
+}
+let handlersOn = false;
+function setStopHandlers(on) {
+  if (on === handlersOn) return;
+  handlersOn = on;
+  for (const sig of STOP_SIGNALS) { try { on ? process.on(sig, onStopSignal) : process.off(sig, onStopSignal); } catch { /* signal not supported here */ } }
+  on ? process.on('exit', killActiveRunsSync) : process.off('exit', killActiveRunsSync);
+}
+function registerRun(kill) {
+  const id = ++nextRunId;
+  activeRuns.set(id, kill);
+  setStopHandlers(true);
+  return () => { activeRuns.delete(id); if (!activeRuns.size) setStopHandlers(false); };
+}
+const syncKillTree = (pid) => () => {
+  if (WIN) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: 15000 });
+  else { try { process.kill(-pid, 'SIGKILL'); } catch { /* group gone */ } try { process.kill(pid, 'SIGKILL'); } catch { /* gone */ } }
+};
+// Test hook: what an interrupt of the Harness does to active contained runs (without ending the test process).
+export function interruptActiveRuns() { const n = activeRuns.size; killActiveRunsSync(); setStopHandlers(false); return n; }
+export const activeRunCount = () => activeRuns.size;
+
+// ---- Listening TCP ports (H-011). Returns [{address, port, pid, name}] or null when the platform cannot be read.
+function hexToV4(hex) { return [3, 2, 1, 0].map(i => parseInt(hex.slice(i * 2, i * 2 + 2), 16)).join('.'); }
+function hexToV6(hex) {
+  const words = [];
+  for (let w = 0; w < 4; w++) { const part = hex.slice(w * 8, w * 8 + 8); words.push(part.match(/../g).reverse().join('')); }
+  return words.join('').match(/..../g).map(g => g.replace(/^0+(?=.)/, '')).join(':');
+}
+function linuxListeners() {
+  const sockets = new Map();
+  for (const [file, v6] of [['/proc/net/tcp', false], ['/proc/net/tcp6', true]]) {
+    let text;
+    try { text = readFileSync(file, 'utf8'); } catch { continue; }
+    for (const line of text.split('\n').slice(1)) {
+      const f = line.trim().split(/\s+/);
+      if (f.length < 10 || f[3] !== '0A') continue;
+      const [addr, port] = f[1].split(':');
+      sockets.set(f[9], { address: v6 ? hexToV6(addr) : hexToV4(addr), port: parseInt(port, 16), pid: null, name: null });
+    }
+  }
+  if (!sockets.size && !existsSync('/proc/net/tcp')) return null;
+  for (const entry of readdirSync('/proc')) {
+    if (!/^\d+$/.test(entry)) continue;
+    let fds;
+    try { fds = readdirSync(`/proc/${entry}/fd`); } catch { continue; }
+    for (const fd of fds) {
+      let link;
+      try { link = readlinkSync(`/proc/${entry}/fd/${fd}`); } catch { continue; }
+      const m = /^socket:\[(\d+)\]$/.exec(link);
+      const s = m && sockets.get(m[1]);
+      if (s && s.pid == null) {
+        s.pid = Number(entry);
+        try { s.name = readFileSync(`/proc/${entry}/comm`, 'utf8').trim(); } catch { /* gone */ }
+      }
+    }
+  }
+  return [...sockets.values()];
+}
+export async function listListeners() {
+  if (process.platform === 'linux') { try { return linuxListeners(); } catch { return null; } }
+  if (WIN) {
+    const script = "$ErrorActionPreference='Stop'; Get-NetTCPConnection -State Listen | ForEach-Object { $n=(Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName; '{0}|{1}|{2}|{3}' -f $_.LocalAddress,$_.LocalPort,$_.OwningProcess,$n }";
+    const r = await capture('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]);
+    if (!r.ok) return null;
+    return r.stdout.split(/\r?\n/).map(l => l.trim().split('|')).filter(f => f.length === 4 && /^\d+$/.test(f[1]))
+      .map(([address, port, pid, name]) => ({ address, port: +port, pid: +pid || null, name: name || null }));
+  }
+  const r = await capture('lsof', ['-nP', '-iTCP', '-sTCP:LISTEN', '-F', 'pcn']);
+  if (!r.ok && !r.stdout) return null;
+  const out = []; let pid = null; let name = null;
+  for (const line of r.stdout.split(/\r?\n/)) {
+    if (line[0] === 'p') pid = +line.slice(1); else if (line[0] === 'c') name = line.slice(1);
+    else if (line[0] === 'n') { const m = /^(.*):(\d+)$/.exec(line.slice(1)); if (m) out.push({ address: m[1], port: +m[2], pid, name }); }
+  }
+  return out;
+}
+export const processTable = () => snapshot();
+
+// New listeners left after a run. A listener counts when its process was born during the run and either descends from the run
+// (`ours`: root and observed tree) or is an orphan whose parent is gone (the trace of an escaped child). A listener of a process
+// that existed before the run, or that descends from one, is someone else's and is never reported or touched.
+export function strayListeners({ before = [], after = [], table, sinceMs, ours = [] } = {}) {
+  const known = new Set(before.map(l => `${l.address}|${l.port}|${l.pid}`));
+  const mine = new Set(ours.filter(Number.isFinite));
+  const origin = (pid) => {
+    let cur = table.get(pid);
+    if (!cur || cur.startMs < sinceMs - START_TOLERANCE_MS) return 'foreign';
+    for (let hops = 0; hops < 64; hops++) {
+      if (mine.has(cur.pid)) return 'run';
+      const parent = table.get(cur.ppid);
+      if (!parent || cur.ppid <= 1 || parent.startMs > cur.startMs + START_TOLERANCE_MS) return 'orphan';
+      if (parent.startMs < sinceMs - START_TOLERANCE_MS && !mine.has(parent.pid)) return 'foreign';
+      cur = parent;
+    }
+    return 'foreign';
+  };
+  return after.filter(l => l.pid != null && !known.has(`${l.address}|${l.port}|${l.pid}`))
+    .map(l => ({ ...l, origin: origin(l.pid) })).filter(l => l.origin !== 'foreign');
+}
+
 // Run an own process and return an observable result. No implicit shell (shell:false).
 // `env` is merged onto process.env. Hook contract: see the file header.
 export async function runProcess({
-  command, args = [], cwd, env, timeoutMs, input, signal, onSpawn, onIdentity, onTree, onOutput, maxOutputBytes = DEFAULT_MAX_BYTES,
+  command, args = [], cwd, env, timeoutMs, input, signal, onSpawn, onIdentity, onTree, onOutput, maxOutputBytes = DEFAULT_MAX_BYTES, contain = false,
 } = {}) {
   const base = { exitCode: null, signal: null, stdout: '', stderr: '', pid: null, tree: [], leftovers: [] };
   const tBefore = Date.now();
@@ -327,10 +515,19 @@ export async function runProcess({
       args = [found.script, ...args];
       command = process.execPath;
     } else if (found && !isAbsolute(command)) command = found.path; // .exe/.com found on PATH: run directly
+    if (contain && !(found?.kind === 'exe' || found?.kind === 'shim')) {
+      return { ...base, status: 'spawn_error', error: found ? 'containment_needs_executable' : 'not_found', command: basename(command),
+        detail: `"${command}" must resolve to an .exe/.com (or an npm-style node shim) to run inside a job`, startedAtMs: tBefore, endedAtMs: Date.now() };
+    }
   }
-  const child = spawn(command, args, {
+  // Contained on Windows: the PowerShell job launcher is the observed root and the command runs inside its job.
+  const launch = contain && WIN
+    ? { file: 'powershell.exe', argv: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', JOB_LAUNCHER_B64],
+      env: { ...fullEnv, HARNESS_JOB_APP: resolvePath(cwd ?? process.cwd(), command), HARNESS_JOB_CMD: [command, ...args].map(quoteWindowsArg).join(' '), HARNESS_JOB_PARENT: String(process.pid) } }
+    : { file: command, argv: args, env: fullEnv };
+  const child = spawn(launch.file, launch.argv, {
     cwd,
-    env: fullEnv,
+    env: launch.env,
     shell: false,
     windowsHide: true,
     detached: !WIN,
@@ -347,6 +544,17 @@ export async function runProcess({
   }
 
   const pid = child.pid;
+  let unregister = null;
+  let sentinel = null;
+  if (contain) {
+    unregister = registerRun(syncKillTree(pid));
+    if (!WIN) {
+      sentinel = spawn(process.execPath, ['-e', SENTINEL, String(pid)], { stdio: ['pipe', 'ignore', 'ignore'], detached: true });
+      sentinel.on('error', () => {});
+      sentinel.stdin.on('error', () => {});
+      sentinel.unref();
+    }
+  }
   const out = makeSink(maxOutputBytes, 'stdout', onOutput);
   const err = makeSink(maxOutputBytes, 'stderr', onOutput);
   child.stdout.on('data', (b) => out.push(b));
@@ -443,10 +651,15 @@ export async function runProcess({
   await Promise.race([closed, sleep(500)]);
   child.stdout.destroy();
   child.stderr.destroy();
+  if (sentinel) { try { sentinel.stdin.end('done\n'); } catch { /* sentinel gone */ } }
+  unregister?.();
+  const containmentFailed = contain && WIN && r.code === CONTAINMENT_EXIT && err.text().includes(CONTAINMENT_FAILED);
 
   const result = {
     ...base,
-    status: reason ?? 'exited',
+    status: reason ?? (containmentFailed ? 'spawn_error' : 'exited'),
+    ...(contain ? { contained: !containmentFailed } : {}),
+    ...(containmentFailed ? { error: 'containment_unavailable' } : {}),
     exitCode: r.code ?? null,
     signal: r.sig ?? null,
     startedAtMs,

@@ -21,6 +21,8 @@ import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bootstrap } from './runtime.mjs';
 import { resolveCommand } from './executor.mjs';
+import { validateGateConfig } from './gates.mjs';
+import { checkPack, composePack } from './rules-pack.mjs';
 
 export const OK = 'ok';
 export const PROBLEM = 'problem';
@@ -121,6 +123,31 @@ export function runDoctor({ root = process.cwd(), project, profile, run = defaul
     add(G_HARNESS, 'Files referenced in .agents/project.json', missing.length ? PROBLEM : OK,
       missing.length ? `missing: ${missing.map(([key, path]) => `${key} → ${path}`).join('; ')}` : `${references.length} paths present`,
       missing.length ? 'Restore the files or fix the paths in .agents/project.json.' : null);
+  });
+
+  guard(G_HARNESS, 'Project rule pack (develop.rules)', () => {
+    const manifest = project.develop?.rules;
+    if (manifest == null) {
+      add(G_HARNESS, 'Project rule pack (develop.rules)', UNVERIFIED, 'the project declares no rule pack; stages load only the Harness norms and run only the gates in develop.gates', 'If the project has its own quality rules, declare them in a rule pack and point develop.rules to its manifest.');
+      return;
+    }
+    const problems = checkPack(root, manifest);
+    if (problems.length) add(G_HARNESS, 'Project rule pack (develop.rules)', PROBLEM, problems.join('; '), 'Fix the rule pack manifest; `node <installation>/rules-pack.mjs check` shows the same errors.');
+    else add(G_HARNESS, 'Project rule pack (develop.rules)', OK, `${composePack(root, manifest).length} winning rules in ${manifest}`);
+  });
+
+  guard(G_HARNESS, 'Gates per closing stage (develop.gates)', () => {
+    const declared = project.develop?.gates;
+    if (declared == null) {
+      add(G_HARNESS, 'Gates per closing stage (develop.gates)', PROBLEM, 'develop.gates is not configured; stage closure is refused without it', 'Declare develop.gates in .agents/project.json: every closing stage with its gates (an explicit empty list means no gate).');
+      return;
+    }
+    try {
+      const config = validateGateConfig(declared);
+      add(G_HARNESS, 'Gates per closing stage (develop.gates)', OK, Object.entries(config).map(([stage, gates]) => `${stage}: ${gates.length}`).join(', ') || 'no stage declared');
+    } catch (error) {
+      add(G_HARNESS, 'Gates per closing stage (develop.gates)', PROBLEM, firstLine(error.message), 'Fix develop.gates in .agents/project.json.');
+    }
   });
 
   // ---- Required tools, from versioned manifests -----------------------------------------------------------------------

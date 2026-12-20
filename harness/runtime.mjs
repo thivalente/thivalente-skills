@@ -185,18 +185,21 @@ export function verifyPublication(root, manifest) {
   return { valid: true, paths: staged, delivery_paths: accumulated, base, tree, head: delivery.head_commit, work_item: manifest.work_item };
 }
 
+// Default owner of each activity when the project binds none: the generic Harness process owners of the
+// linear flow (packaged skills `harness-<activity>`, H-005), and the canonical refinement skill. Decomposition
+// and Ready have no generic owner yet (H-010): their defaults name no packaged skill.
 export const defaultDevelopOwners = {
-  backend: 'backend',
+  backend: 'harness-backend',
   decomposition: 'decomposition',
-  e2e: 'e2e',
-  final_checkpoints: 'final_checkpoints',
-  frontend: 'frontend',
-  manual: 'manual',
-  project: 'project',
-  publish: 'publish',
+  e2e: 'harness-e2e',
+  final_checkpoints: 'harness-final-checkpoints',
+  frontend: 'harness-frontend',
+  manual: 'harness-manual',
+  project: 'harness-project',
+  publish: 'harness-publish',
   ready: 'ready',
   refinement: 'feature-refinement',
-  spec: 'spec',
+  spec: 'harness-spec',
 };
 
 export function resolveDevelopOwner(key, configured) {
@@ -298,12 +301,17 @@ export function compareScenarioApprovals(approved, current, editorial = []) {
   return { preserved, pending: [...next].filter(([key]) => !usedNew.has(key)).map(([, scenario]) => scenario), removed: [...old].filter(([key]) => !usedOld.has(key)).map(([, scenario]) => scenario) };
 }
 
+// Machine contract: a functional-reconciliation hold carries `kind: 'functional_reconciliation'`; `reason` is display text only.
+// Checkpoints written before the contract value carry no `kind`: only for those, the two historical reason strings are read.
+export const FUNCTIONAL_RECONCILIATION = 'functional_reconciliation';
+const LEGACY_FUNCTIONAL_REASONS = new Set(['Mudança funcional dos requisitos', 'Functional change to requirements']);
+const isFunctionalKind = intervention => intervention?.kind === FUNCTIONAL_RECONCILIATION || (intervention?.kind == null && LEGACY_FUNCTIONAL_REASONS.has(intervention?.reason));
+
 // A resolved history does not turn later interventions into reconciliation.
 export function isFunctionalReconciliationIntervention(state) {
   const impact = state?.requirements_impact;
   const intervention = state?.human_intervention;
-  const functionalReasons = new Set(['Mudança funcional dos requisitos', 'Functional change to requirements']);
-  return impact?.classification === 'functional' && functionalReasons.has(intervention?.reason) && intervention.requirements_revision === impact.candidate?.revision && Array.isArray(impact.scope) && JSON.stringify(intervention.scenarios) === JSON.stringify(impact.scope) && JSON.stringify(intervention.evidence) === JSON.stringify(impact.evidence);
+  return impact?.classification === 'functional' && isFunctionalKind(intervention) && intervention.requirements_revision === impact.candidate?.revision && Array.isArray(impact.scope) && JSON.stringify(intervention.scenarios) === JSON.stringify(impact.scope) && JSON.stringify(intervention.evidence) === JSON.stringify(impact.evidence);
 }
 
 export function isActiveFunctionalReconciliation(state) {
@@ -334,7 +342,7 @@ export function beginFunctionalReconciliation(before, candidate, impact) {
   const scope = [...changed, ...additions, ...removed.map(previous => ({ change: 'removed', before: previous }))];
   if (!scope.length) throw new Error('A functional change requires an explicit affected scope.');
   const returnActivity = before.phase === 'development' ? before.current_stage : 'refinement';
-  const intervention = { status: 'pending', phase: before.phase === 'development' ? 'development' : 'analysis', reason: 'Functional change to requirements', decision_pending: 'Approve the identified behavior changes', return_activity: returnActivity, evidence: impact.evidence, requirements_revision: candidate.revision, scenarios: scope };
+  const intervention = { status: 'pending', kind: FUNCTIONAL_RECONCILIATION, phase: before.phase === 'development' ? 'development' : 'analysis', reason: 'Functional change to requirements', decision_pending: 'Approve the identified behavior changes', return_activity: returnActivity, evidence: impact.evidence, requirements_revision: candidate.revision, scenarios: scope };
   return { ...before, requirements_impact: { ...impact, candidate, preserved, scope, ...(superseded ? { superseded_intervention: before.human_intervention } : {}) }, human_intervention: intervention };
 }
 
