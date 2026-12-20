@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, rmSync, statSync, readFileSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { enforceGates, hasWaiver, loadGateConfig } from './gates.mjs';
 import { hash, inside, normalizeText, recordScenarioApproval as runtimeScenarioApproval, reconcileEditorialRequirements, isActiveFunctionalReconciliation, beginFunctionalReconciliation, approveFunctionalReconciliation, makeLegacyAdoptionProvenance, verifyVisualReferences, requirementsRevision, verifyPublication } from './runtime.mjs';
 
 // Stage close and persistence: the only path that authorizes treating
@@ -23,6 +24,12 @@ import { hash, inside, normalizeText, recordScenarioApproval as runtimeScenarioA
 // - If the push is uncertain the local commit is undone (reset --mixed); the local
 //   ref is realigned to remote (fast-forward via update-ref, without touching the working
 //   tree) only when the retry reconciles (`align`).
+// - Quality gates (H-006): with `gates` ({config, cwd, ...}) every gate configured for a closing stage is RUN here
+//   through the package executor at the current revision (HEAD plus the published manifest files); any failure refuses.
+//   `gates` = {cwd, config?|projectRoot?}: without `config`, `develop.gates` is read from the project's `.agents/project.json`.
+//   Every closing stage must be declared there (an explicit empty list = no gate). Receipts in the request are never trusted.
+//   A close without `gates` is refused. An e2e with no configured gate is N/A only when the checkpoint's visual N/A was
+//   already recorded. No waiver field is accepted anywhere in a close.
 
 const nonempty = value => typeof value === 'string' && !!value.trim();
 const message = error => String(error?.message ?? error);
@@ -177,9 +184,10 @@ function validateTransition(request, current, runtime) {
   if (before) checkAuthority(request, before, proposed);
 }
 
-export async function closeStage({ request, runtime, adapter, timeoutMs } = {}) {
+export async function closeStage({ request, runtime, adapter, timeoutMs, gates } = {}) {
   const evidenceVerified = adapter?.verifiesEvidence === true;
-  const result = (status, extra = {}) => ({ status, evidence_verified: evidenceVerified, ...extra });
+  let gateResult = { gates_verified: false };
+  const result = (status, extra = {}) => ({ status, evidence_verified: evidenceVerified, ...gateResult, ...extra });
   try { validateRequest(request); runtime.validateState(request.proposedState); }
   catch (error) { return result('refused', { reason: message(error) }); }
   const proposed = request.proposedState;
@@ -207,6 +215,22 @@ export async function closeStage({ request, runtime, adapter, timeoutMs } = {}) 
     }
     await adapter.verifyScope(request.manifest, proposed, request.evidence);
   } catch (error) { return result('refused', { reason: message(error) }); }
+
+  if (requestKind(request) === 'close') {
+    const stages = requestStages(request);
+    if (hasWaiver(without(request, ['proposedState'])) || stages.some(stage => hasWaiver(proposed.checkpoints?.[stage])))
+      return result('refused', { reason: 'A gate cannot be waived; remove the waiver from the request.' });
+    if (!gates) return result('refused', { reason: 'Stage closure requires gate enforcement (develop.gates); a stage cannot close unverified.' });
+    {
+      let run;
+      try {
+        const config = gates.config ?? loadGateConfig(gates.projectRoot ?? gates.cwd);
+        run = await enforceGates({ ...gates, config, stages, notApplicable: request.not_applicable, visualNotApplicable: proposed.visual?.status === 'not_applicable' && current.state?.visual?.status === 'not_applicable', pending: request.manifest.files.map(file => file.path) });
+      } catch (error) { return result('refused', { reason: `Gate enforcement failed: ${message(error)}` }); }
+      gateResult = { gates_verified: run.ok, gate_receipts: run.receipts, ...(run.not_applicable ? { gate_not_applicable: run.not_applicable } : {}) };
+      if (!run.ok) return result('refused', { reason: `Gate not passed: ${run.failures.map(f => [f.stage, f.gate, f.reason].filter(Boolean).join('/')).join(', ')}`, gate_failures: run.failures });
+    }
+  }
 
   try { await withTimeout(Promise.resolve().then(() => adapter.publish(proposed, request.manifest)), timeoutMs); }
   catch (error) {

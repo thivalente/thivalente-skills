@@ -157,6 +157,8 @@ export function evaluate({ status, exitCode, stdout = '', stderr = '', expect = 
   if (read?.invalid) return { result: 'invalid_report', tests: null, reason: read.invalid };
   const { tests, failed, skipped } = count();
   if (failed > 0) return { result: 'failed', tests, reason: 'failed_tests' };
+  // Optional skip ceiling (gate enforcement passes 0 unless the project allows skips): above it the run fails.
+  if (Number.isInteger(expect.max_skipped) && (skipped ?? 0) > expect.max_skipped) return { result: 'failed', tests, reason: 'skipped_tests', skipped };
   const executed = tests === null ? null : tests - skipped;
   if (executed === null || executed < min)
     return { result: 'no_tests', tests: executed, reason: executed === null ? 'count_unreadable' : 'below_min_tests' };
@@ -179,23 +181,45 @@ function readReportFile(path, maxBytes) {
   try { return readFileSync(path, 'utf8'); } catch { return undefined; }
 }
 
-export async function runTest({ command, args = [], cwd = process.cwd(), env, expect = {}, timeoutMs, signal, onOutput, maxOutputBytes = 64 * 1024 * 1024, executor, report } = {}) {
-  const run = executor ?? (await import('./executor.mjs')).runProcess;
+// Cleanup (H-011): the command runs contained (`contain`, default on: Windows job / POSIX process group; see executor.mjs) and
+// listening TCP ports are read before and after (`ports`, default on). A process of the run that survived the kill, or a new listener
+// born during the run that descends from it or is an orphan, fails the run (`process_leftover`, `port_leftover`) whatever the tests
+// said; the original verdict stays in `ran` and the details in `cleanup`. Listeners of other processes are never touched.
+export async function runTest({ command, args = [], cwd = process.cwd(), env, expect = {}, timeoutMs, signal, onOutput, maxOutputBytes = 64 * 1024 * 1024, executor, report, contain = true, ports = true } = {}) {
+  const tools = executor && !ports ? null : await import('./executor.mjs');
+  const run = executor ?? tools.runProcess;
   const startedAtMs = Date.now();
   if (report) {
     try { rmSync(report.path, { force: true }); } catch (error) {
       return { result: 'invalid_report', tests: null, reason: 'report_not_removable', error: String(error?.message ?? error), exitCode: null, signal: null, stdout: '', stderr: '', startedAtMs, endedAtMs: Date.now() };
     }
   }
+  const listenersBefore = ports ? await tools.listListeners() : null;
   let observed;
   try {
-    observed = await run({ command, args, cwd, env, timeoutMs, signal, onOutput, maxOutputBytes });
+    observed = await run({ command, args, cwd, env, timeoutMs, signal, onOutput, maxOutputBytes, contain });
   } catch (error) {
     return { result: 'failed', tests: null, reason: 'executor_error', error: String(error?.message ?? error), exitCode: null, signal: null, stdout: '', stderr: '', startedAtMs, endedAtMs: Date.now() };
   }
+  const cleanup = {};
+  if (observed.leftovers?.length) cleanup.process_leftover = observed.leftovers;
+  if (ports) {
+    const after = listenersBefore ? await tools.listListeners() : null;
+    if (!after) cleanup.ports_checked = false;
+    else {
+      const strays = tools.strayListeners({ before: listenersBefore, after, table: await tools.processTable(), sinceMs: observed.startedAtMs ?? startedAtMs,
+        ours: [observed.pid, ...(observed.tree ?? []).map(p => p.pid)] });
+      if (strays.length) cleanup.port_leftover = strays;
+    }
+  }
+  const left = cleanup.process_leftover ? 'process_leftover' : cleanup.port_leftover ? 'port_leftover' : null;
   const observedReport = report ? { format: report.format, text: readReportFile(report.path, maxOutputBytes) } : undefined;
+  const verdict = evaluate({ ...observed, expect, report: observedReport });
   return {
-    ...evaluate({ ...observed, expect, report: observedReport }),
+    ...verdict,
+    ...(left ? { result: 'failed', reason: left, ran: verdict.result } : {}),
+    ...(Object.keys(cleanup).length ? { cleanup } : {}),
+    ...(observed.contained != null ? { contained: observed.contained } : {}),
     ...(report ? { report: { format: report.format, path: report.path } } : {}),
     exitCode: observed.exitCode ?? null,
     signal: observed.signal ?? null,
