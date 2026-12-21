@@ -40,3 +40,5 @@ Return delivery status and integration warnings to the caller after the operatio
 ```
 
 Delivery is returned (no write attempted), persisted (verified exact authorized write), failed (confirmed unsuccessful attempt), or unknown (unverified outcome). Include actual target, create/update, record ID/version if available, and verification evidence when attempted; never include credentials. Do not rewrite the persisted artifact solely to record its delivery. Report integration failure even if metadata_json is disabled.
+
+Preserve minimum content despite incompatible templates. Omit repetition, empty sections and unnecessary tables.

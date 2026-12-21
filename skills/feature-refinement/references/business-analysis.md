@@ -13,3 +13,9 @@ Assess only aspects relevant to the requested change; preserve peripheral behavi
 Use compact state or validation matrices only where they clarify complex rules. Acceptance criteria must describe a condition, action and observable result, including material negative cases. Ground criteria in evidence or labeled necessary invariants; do not prescribe unspecified outcomes or treat proposals as approved.
 
 Identify material quality constraints and existing behavior at risk of regression; express both as observable acceptance conditions when applicable. Do not invent numeric targets or require an exhaustive regression inventory for trivial changes.
+
+## Existing user journey
+
+Load also for complex journeys, interacting rules or exceptions.
+
+For changes to an existing user journey, identify the affected interactions to preserve from concrete project evidence: where the action applies, its priority among other actions, confirmation, feedback and continuation when material. Distinguish approved behavior changes from existing interaction constraints; missing layout detail is not permission to redesign. Express material preservation requirements as observable acceptance conditions with source references, without prescribing implementation or inventing an unapproved design. Reuse the same evidence during implementation and review; do not inventory unrelated screens.

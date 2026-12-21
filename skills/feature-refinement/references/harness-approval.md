@@ -1,0 +1,7 @@
+# Harness approval
+
+Load in the Harness workflow when functional examples are presented or their approval is recorded.
+
+In Harness, use the existing human_intervention / Analysis Review and authoritative checkpoint (card record before branch) with evidence identifying the presented examples and requirements revision. Preserve verified decisions across sessions. Interpret the attributed response and bind approval to its actual scope; corrections or additions return only affected examples for explicit approval. Material change invalidates only affected approval; retain unaffected approvals. Follow EXECUTION's publication and readback contract before waiting or resuming. If the host cannot persist or verify the intervention, report the limitation and do not advance.
+
+For the Harness checkpoint, set `human_intervention.requirements_revision` to the revision of the exact requirements presented and `human_intervention.scenarios` to the exact presented list of `{criterion, text}`, with each criterion identified by its existing AC ID. Include the presentation reference in intervention evidence. After recording an attributed `approved` resolution, use the installed runtime's `recordScenarioApproval(state)` to prepare the checkpoint with its durable `scenario_approval`, then publish and confirm that checkpoint through the existing adapter before continuing. Preserve this field when opening later interventions. If the approved content or its authoritative revision changes, reconcile the difference before treating the approval as current.
