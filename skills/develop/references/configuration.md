@@ -8,7 +8,7 @@ Resolution order (highest first): explicit task/user settings; `.agents/skills/d
 
 ## `harness`
 
-Canonical `installation`, required full `source_revision`, `bundle_digest` when the project uses it, exact `develop_skill` and `refinement_skill` paths. Verify presence and integrity before use.
+Canonical `installation`, exact `develop_skill` and `refinement_skill` paths. Project scope locks `source_revision` and `bundle_digest`; a global copy has its own record. `develop.bootstrap` verifies either.
 
 ## `develop`
 

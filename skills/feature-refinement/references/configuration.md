@@ -19,13 +19,13 @@ A caller-identified file replaces the conventional file of the same level. Both 
 
 In both conventional files every path except `central_config.path` is relative to the workspace root. Effective precedence is unchanged: explicit execution parameters > skill-specific file > shared project file > defaults.
 
-Harness package: use the explicit canonical installation from `harness.installation` and verify its required `harness.source_revision` with the installed runtime before refinement. Project instructions select `harness.refinement_skill` by exact installed path; do not load a different same-named host copy. Read the local norms from the verified package; no remote normative fallback. The installer copies the complete bundle and preserves divergent unmanaged installations by refusing to overwrite them.
+Harness package: use the explicit canonical installation from `harness.installation` and verify it with the installed runtime before refinement (revision from the project lock, or from the global copy's own record in the global scope). Project instructions select `harness.refinement_skill` by exact installed path; do not load a different same-named host copy. Read the local norms from the verified package; no remote normative fallback. The installer copies the complete bundle and preserves divergent unmanaged installations by refusing to overwrite them.
 
 Supported settings:
 
 - sources.product, sources.architecture, sources.regulatory, sources.additional: lists of paths or accessible references that say where to look; read an entry only when it serves a concrete material need, never upfront. Default: discover sources only for concrete material needs.
 - criteria: optional object with `key_pattern`, an anchored regex containing named group `key` for explicit local ID extraction; absent means full identifier without loss. Existing IDs remain stable.
-- harness: object with canonical `installation`, required full `source_revision` and exact `refinement_skill` path; validate presence/integrity and record the installed revision before using the Harness workflow.
+- harness: object with canonical `installation`, full `source_revision` (project scope) and exact `refinement_skill` path; validate presence/integrity and record the installed revision before using the Harness workflow.
 - language: language for questions, summaries, handoff and final artifact; default: user's language.
 - interview_skill: "auto", installed skill name or explicit trusted readable SKILL.md reference; default and "auto": use guided-discovery if installed whenever a material uncertainty needs clarification, otherwise clarify naturally (no warning when absent). Explicit null disables interview skills.
 - work_items: object with `provider` (github-issues), `repository` and `id_pattern` (anchored regular expression); default: null (identifiers are plain text).

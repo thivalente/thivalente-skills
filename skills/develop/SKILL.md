@@ -13,7 +13,7 @@ Read [configuration](references/configuration.md), then the installed package's 
 
 ## Entry
 
-1. Load project settings from `.agents/project.json` (and the optional skill file named there). Required Harness keys: `harness.installation`, `harness.source_revision`, `harness.develop_skill`, `harness.refinement_skill`.
+1. Load project settings from `.agents/project.json` (and the optional skill file named there). Required Harness keys: `harness.installation`, `harness.develop_skill`, `harness.refinement_skill`.
 2. Verify the canonical package with the command in `develop.bootstrap`. Never a same-named copy elsewhere.
 3. Accept only an identifier that matches `work_items.id_pattern`. Run the command in `develop.entry`. Discovery is read-only; when the project documents an explicit application option, use it for the named `/develop` execution after verifying the required package. The command discovers the card, recovers the published checkpoint and returns the runtime decision (`executeDevelop` / `runDevelopCommand`).
 4. Read `outcome`, `wait_for`, `route` and `log`. The activity comes only from that decision: do not choose it, infer it from a status, a handoff or a checklist, or ask which command to run next.
